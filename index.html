@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P5W4NTLC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>福岡博物館マップ（全173館・地図付き）</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  :root {
+    --bg: #f6f5f0;
+    --surface: #ffffff;
+    --surface-sub: #eceae2;
+    --border: #ddd8cc;
+    --text: #1f2730;
+    --muted: #5f6973;
+    --accent: #1f5f8b;
+    --accent-soft: #e6f0f7;
+    --accent-dark: #164667;
+    --map-bg: #eef4fb;
+    --map-text: #1b5fb5;
+    --route-bg: #edf6f0;
+    --route-text: #1e6b3a;
+    --closed-bg: #f6e7e7;
+    --closed-text: #a32a2a;
+    --stat-bg: #fbf3df;
+    --stat-text: #8c5a00;
+    --visit-bg: #e7f6ee;
+    --visit-text: #186a3b;
+    --shadow: 0 2px 10px rgba(27, 43, 58, 0.06);
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding-bottom: 52px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1b2b3a 0%, #2a4359 100%);
+    color: #fff;
+    padding: 15px 16px 13px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.16);
+  }
+  .header-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.24rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .subtitle {
+    font-size: 0.76rem;
+    color: #cfdbe6;
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .visit-pill {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.24);
+    color: #fff;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .btn-add {
+    background: #d4891f;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-add:hover { background: #b87316; }
+  .btn-ghost {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.22); }
+
+  main {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 14px 16px 36px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+
+  .search-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 210px;
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.92rem;
+    background: #faf9f5;
+    color: var(--text);
+    outline: none;
+  }
+  .search-input:focus {
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .city-select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.85rem;
+    background: #faf9f5;
+    color: var(--text);
+    max-width: 190px;
+  }
+  .btn-reset {
+    background: var(--surface-sub);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .btn-reset:hover { background: #e0ddd3; }
+
+  .checks-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-top: 2px;
+  }
+  .check-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-opt input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+  }
+
+  .filter-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 9px 0 5px;
+    letter-spacing: 0.04em;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 0.79rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.12s;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .chip.area.active {
+    color: #fff;
+    border-color: transparent;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .chip.active .dot {
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,0.85);
+  }
+  .chip .cnt {
+    font-size: 0.7rem;
+    opacity: 0.78;
+    background: rgba(0,0,0,0.06);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .chip.active .cnt {
+    background: rgba(255,255,255,0.22);
+    opacity: 1;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 2px 12px;
+  }
+  .summary-text {
+    font-size: 0.87rem;
+    color: var(--muted);
+  }
+  .summary-text strong {
+    color: var(--text);
+    font-size: 1.04rem;
+  }
+  .view-tabs {
+    display: inline-flex;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .view-tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .view-tab.active {
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Map */
+  .map-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  #map {
+    width: 100%;
+    height: 460px;
+    z-index: 1;
+  }
+  body.view-map #map {
+    height: 70vh;
+    min-height: 430px;
+  }
+  body.view-list .map-panel {
+    display: none;
+  }
+  body.view-map .grid {
+    display: none;
+  }
+  .map-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    background: #faf9f5;
+    border-top: 1px solid var(--border);
+  }
+  .btn-loc {
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--accent-dark);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-loc:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .leaflet-popup-content {
+    margin: 10px 12px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .pop-title {
+    font-weight: 700;
+    font-size: 0.94rem;
+    margin-bottom: 3px;
+    color: var(--text);
+  }
+  .pop-title-link {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px dotted #9ab2c6;
+  }
+  .pop-title-link:hover {
+    color: var(--accent);
+    border-bottom: 1px solid var(--accent);
+  }
+  .pop-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .pop-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .pop-link {
+    color: #1b5fb5;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.79rem;
+  }
+  .pop-link:hover { text-decoration: underline; }
+
+  /* Cards */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 16px rgba(27, 43, 58, 0.09);
+  }
+  .card.is-closed {
+    opacity: 0.72;
+    background: #faf6f6;
+  }
+  .card.is-visited {
+    border-color: #9ecfb0;
+    background: #fbfefb;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .title-link {
+    display: inline-block;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px dotted #9ab2c6;
+    transition: color 0.12s, border-color 0.12s;
+  }
+  .title-link:hover {
+    color: var(--accent);
+    border-bottom: 1px solid var(--accent);
+  }
+  .ext-icon {
+    font-size: 0.78em;
+    color: var(--accent);
+    margin-left: 3px;
+    opacity: 0.85;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .badge {
+    font-size: 0.69rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-area { color: #fff; }
+  .badge-city { background: var(--surface-sub); color: var(--text); }
+  .badge-genre { background: var(--accent-soft); color: var(--accent-dark); }
+  .badge-stat { background: var(--stat-bg); color: var(--stat-text); border: 1px solid #ead4a0; }
+  .badge-closed { background: var(--closed-bg); color: var(--closed-text); }
+  .badge-visited { background: var(--visit-bg); color: var(--visit-text); }
+  .badge-custom { background: #e6f4ea; color: #1f6b36; }
+
+  .card-addr {
+    font-size: 0.79rem;
+    color: var(--muted);
+  }
+  .card-note {
+    font-size: 0.79rem;
+    color: #3f4852;
+    background: #f5f4ef;
+    border-radius: 8px;
+    padding: 6px 9px;
+    line-height: 1.48;
+  }
+  .card-actions {
+    margin-top: auto;
+    padding-top: 4px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn-map, .btn-focus, .btn-route, .btn-visit, .btn-hp {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    text-decoration: none;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .btn-hp { background: var(--accent-soft); color: var(--accent-dark); }
+  .btn-hp:hover { background: #d5e6f3; }
+  .btn-map { background: var(--map-bg); color: var(--map-text); }
+  .btn-map:hover { background: #dce9f8; }
+  .btn-route { background: var(--route-bg); color: var(--route-text); }
+  .btn-route:hover { background: #d8ecdf; }
+  .btn-focus { background: var(--surface-sub); color: var(--text); }
+  .btn-focus:hover { background: #dfdcd3; }
+  .btn-visit {
+    margin-left: auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-visit.visited {
+    background: var(--visit-bg);
+    border-color: #9ecfb0;
+    color: var(--visit-text);
+  }
+  .btn-del {
+    background: transparent;
+    border: none;
+    color: #a32a2a;
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 60;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    padding: 20px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+  }
+  .modal h2 { margin: 0 0 6px; font-size: 1.06rem; }
+  .modal p { margin: 0 0 12px; font-size: 0.8rem; color: var(--muted); }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .toast {
+    position: fixed;
+    bottom: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1b2b3a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 0.83rem;
+    display: none;
+    z-index: 80;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  .notice-banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    background: #fff8e6;
+    color: #5c4308;
+    border-top: 1px solid #e6d29c;
+    padding: 8px 14px;
+    font-size: 0.79rem;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+  }
+  .notice-icon {
+    flex-shrink: 0;
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 640px) {
+    body { padding-bottom: 58px; }
+    .notice-banner { font-size: 0.74rem; padding: 7px 10px; }
+    header { position: static; }
+    #map { height: 320px; }
+    body.view-map #map { height: 70vh; min-height: 360px; }
+    .grid { grid-template-columns: 1fr; }
+    .city-select { max-width: none; width: 100%; }
+  }
+</style>
+</head>
+<body class="view-both">
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>福岡博物館マップ</h1>
+      <div class="subtitle">福岡県内60市町村の博物館・資料館・美術館・科学館・動植物園（173館／地図ピン 173件／2026年12月調査）</div>
+    </div>
+    <div class="header-actions">
+      <span class="visit-pill" id="visitProgress">訪問済 0/173</span>
+      <button class="btn-ghost" id="btnCopyCustom" style="display:none;">追加分コピー</button>
+      <button class="btn-add" id="btnOpenModal">＋ 施設をメモ追加</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="search-row">
+      <input type="text" id="searchInput" class="search-input" placeholder="施設名・市区町村・特徴で検索（例：金印、恐竜、プラネタリウム、国宝）">
+      <select id="citySelect" class="city-select" aria-label="市区町村で絞り込む">
+        <option value="ALL">すべての市区町村</option>
+      </select>
+      <button class="btn-reset" id="btnReset">条件クリア</button>
+    </div>
+
+    <div class="checks-row">
+      <label class="check-opt">
+        <input type="checkbox" id="hideClosed">
+        一時休館・冬季休業を隠す（4館）
+      </label>
+      <label class="check-opt">
+        <input type="checkbox" id="onlyStatutory">
+        法定施設のみ（国立・登録・指定 30館）
+      </label>
+      <label class="check-opt">
+        <input type="checkbox" id="onlyUnvisited">
+        未訪問のみ
+      </label>
+    </div>
+
+    <div class="filter-label">ジャンルで絞り込む</div>
+    <div class="chips" id="genreChips"></div>
+
+    <div class="filter-label" style="margin-top:10px;">エリアで絞り込む</div>
+    <div class="chips" id="areaChips"></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="summary-text">
+      表示中：<strong id="resultCount">0</strong> 館（地図ピン <strong id="pinCount">0</strong> 件）
+      <span id="activeFilterText" style="margin-left:8px;"></span>
+    </div>
+    <div class="view-tabs" role="tablist">
+      <button class="view-tab active" data-view="both">地図＋一覧</button>
+      <button class="view-tab" data-view="map">地図のみ</button>
+      <button class="view-tab" data-view="list">一覧のみ</button>
+    </div>
+  </div>
+
+  <section class="map-panel" id="mapPanel">
+    <div id="map"></div>
+    <div class="map-footer">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn-loc" id="btnLocate">現在地周辺を見る</button>
+        <span>※ 太枠ピンは国立・登録・指定施設、グレーは休館・休業中。正確な位置はGoogleマップで確認できます。</span>
+      </div>
+      <span>地図データ：国土地理院タイル</span>
+    </div>
+  </section>
+
+  <div class="grid" id="cardGrid"></div>
+</main>
+
+<!-- Add Memo Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2>気になる博物館・資料館をメモ追加</h2>
+    <p>この端末のブラウザに一時保存されます。「追加分コピー」でチャットに貼れば、住所・地図ピンも含めて本体へ正式反映できます。</p>
+    <div class="field">
+      <label>施設名 *</label>
+      <input type="text" id="mName" placeholder="例：〇〇歴史資料館">
+    </div>
+    <div class="field">
+      <label>ジャンル</label>
+      <select id="mGenre"></select>
+    </div>
+    <div class="field">
+      <label>エリア</label>
+      <select id="mArea"></select>
+    </div>
+    <div class="field">
+      <label>市区町村</label>
+      <input type="text" id="mCity" placeholder="例：福岡市中央区">
+    </div>
+    <div class="field">
+      <label>公式HP URL（任意）</label>
+      <input type="url" id="mUrl" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>メモ（気になる企画展・見どころ等）</label>
+      <textarea id="mNote" rows="2" placeholder="例：秋の特別展が気になる、月曜休館など"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-reset" id="btnCloseModal">キャンセル</button>
+      <button class="btn-primary" id="btnSaveCustom">追加する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="notice-banner" role="note">
+  <span class="notice-icon" aria-hidden="true">⚠️</span>
+  <span>営業時間・休館日・価格等は変更されるため、<strong>訪問前に公式情報をご確認ください</strong>。</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const BASE_DATA = [{"id": 1, "area": "福岡エリア", "city": "福岡市早良区", "name": "福岡市博物館", "addr": "福岡県福岡市早良区百道浜3-1-1", "url": "https://museum.city.fukuoka.jp/", "status": "登録（福岡市）", "statutory": true, "genre": "総合", "note": "シーサイドももち地区の総合博物館。国宝「金印（漢委奴国王）」や天下三名槍「日本号」、黒田家資料を常設展示。体験学習室「みたいけんラボ」併設。", "closed": false, "lat": 33.587997, "lng": 130.354355}, {"id": 2, "area": "福岡エリア", "city": "福岡市中央区", "name": "福岡市美術館", "addr": "福岡県福岡市中央区大濠公園1-6", "url": "https://www.fukuoka-art-museum.jp/", "status": "登録（福岡市）", "statutory": true, "genre": "美術・工芸", "note": "大濠公園内に立地する前川國男設計の美術館。ダリ、ミロ、シャガール、草間彌生らの近現代美術から古美術・仏教美術まで約1万6,000点を収蔵。", "closed": false, "lat": 33.589401, "lng": 130.373947}, {"id": 3, "area": "福岡エリア", "city": "福岡市中央区", "name": "福岡県立美術館", "addr": "福岡県福岡市中央区天神5-2-1", "url": "https://fukuoka-kenbi.jp/", "status": "登録（県）", "statutory": true, "genre": "美術・工芸", "note": "須崎公園内の県立美術館。髙島野十郎、坂本繁二郎、青木繁ら福岡ゆかりの作品を収蔵。【最新動向】大濠公園南側へ移転新築（隈研吾設計、2026年5月起工・2029年度開館予定）。現館開館継続中。", "closed": false, "lat": 33.596821, "lng": 130.397873}, {"id": 4, "area": "福岡エリア", "city": "福岡市博多区", "name": "福岡アジア美術館", "addr": "福岡県福岡市博多区下川端町3-1 リバレインセンタービル7・8F", "url": "https://faam.city.fukuoka.lg.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "アジア23の国・地域の近現代美術を専門に収集・展示する世界唯一の美術館。アーティストの滞在制作（レジデンス）や美術図書室も特徴。", "closed": false, "lat": 33.595295, "lng": 130.405487}, {"id": 5, "area": "福岡エリア", "city": "福岡市中央区", "name": "福岡市科学館", "addr": "福岡県福岡市中央区六本松4-2-1", "url": "https://www.fukuokacity-kagakukan.jp/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "六本松の体験型科学館。九州最大級のドームシアター（プラネタリウム）や「宇宙・環境・生活・生命」の基本展示室、サイエンスショーを備える。", "closed": false, "lat": 33.576515, "lng": 130.378067}, {"id": 6, "area": "福岡エリア", "city": "福岡市東区", "name": "海の中道海洋生態科学館（マリンワールド海の中道）", "addr": "福岡県福岡市東区西戸崎18-28", "url": "https://marine-world.jp/", "status": "登録（福岡市）", "statutory": true, "genre": "動植物・水族館", "note": "「九州の海」をテーマにした大型水族館。迫力の外洋大水槽でのシロワニ・マイワシ群泳、博多湾を背景にしたイルカ・アシカショーが人気。", "closed": false, "lat": 33.663162, "lng": 130.365479}, {"id": 7, "area": "福岡エリア", "city": "福岡市中央区", "name": "福岡市動植物園", "addr": "福岡県福岡市中央区南公園1-1", "url": "https://zoo.city.fukuoka.lg.jp/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "都心に近い南公園に動物園と植物園が一体化。約100種の動物・約2,600種の植物を飼育栽培し、動物情報館「ZooLab」で保全を学べる。", "closed": false, "lat": 33.571815, "lng": 130.389282}, {"id": 8, "area": "福岡エリア", "city": "福岡市東区", "name": "海の中道海浜公園 動物の森", "addr": "福岡県福岡市東区西戸崎18-25", "url": "https://uminaka-park.jp/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "国営海の中道海浜公園内の小動物園。カピバラ、リスザル、カンガルー、モルモットなどを自然な空間で観察・ふれあい可能。", "closed": false, "lat": 33.663311, "lng": 130.365287}, {"id": 9, "area": "福岡エリア", "city": "福岡市西区", "name": "能古博物館", "addr": "福岡県福岡市西区能古522-2", "url": "https://nokonoshima-museum.or.jp/", "status": "登録（福岡市）", "statutory": true, "genre": "歴史・考古", "note": "能古島の丘に建つ「海の見える丘 博物館」（亀陽文庫運営）。金印鑑定者・亀井南冥一族の資料や「筑前五ヶ浦廻船」模型を展示。令和8年11月登録。", "closed": false, "lat": 33.615513, "lng": 130.305542}, {"id": 10, "area": "福岡エリア", "city": "福岡市早良区", "name": "福岡市文学館（福岡市総合図書館内）", "addr": "福岡県福岡市早良区百道浜3-7-1", "url": "https://fukuokabungakukan.com/", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "2019年3月に天神の赤煉瓦文化館から福岡市総合図書館内へ移転・集約。1階「福岡文学スペース」等で福岡ゆかりの文学資料を紹介。（※旧・赤煉瓦文化館は現在「エンジニアカフェ」）", "closed": false, "lat": 33.58934, "lng": 130.352249}, {"id": 11, "area": "福岡エリア", "city": "福岡市博多区", "name": "福岡市埋蔵文化財センター", "addr": "福岡県福岡市博多区井相田2-1-94", "url": "https://bunkazai.city.fukuoka.lg.jp/maibun/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "市内の発掘調査で出土した約140万点の考古遺物を保管・整理・公開する拠点。常設・企画展や古代史講座・体験を実施。", "closed": false, "lat": 33.555069, "lng": 130.462189}, {"id": 12, "area": "福岡エリア", "city": "福岡市中央区", "name": "鴻臚館跡展示館", "addr": "福岡県福岡市中央区城内1-1", "url": "https://fukuokajyo.com/facility/kourokan/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "舞鶴公園内の国史跡・鴻臚館跡に建つ現地展示館。飛鳥〜平安時代の古代迎賓館の遺構を発掘当時の状態で保存し貿易陶磁器等を展示。", "closed": false, "lat": 33.587425, "lng": 130.383011}, {"id": 13, "area": "福岡エリア", "city": "福岡市博多区", "name": "「博多町家」ふるさと館", "addr": "福岡県福岡市博多区冷泉町6-10", "url": "https://hakatamachiya.com/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "明治・大正期の博多の町人文化を伝える施設。移築復元の町家棟（市指定文化財）、祭り映像や職人実演の展示棟、物産棟で構成。", "closed": false, "lat": 33.593521, "lng": 130.411423}, {"id": 14, "area": "福岡エリア", "city": "福岡市博多区", "name": "はかた伝統工芸館", "addr": "福岡県福岡市博多区博多駅前1-23-2 パークフロント博多駅前一丁目1F", "url": "https://hakata-dentou-kougeikan.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "博多織・博多人形・博多張子・博多曲物・マルティグラスなど、福岡・博多の伝統工芸品の展示・実演・体験を通じて文化を発信。", "closed": false, "lat": 33.593727, "lng": 130.418121}, {"id": 15, "area": "福岡エリア", "city": "福岡市博多区", "name": "板付遺跡弥生館", "addr": "福岡県福岡市博多区板付3-21-1", "url": "https://bunkazai.city.fukuoka.lg.jp/itazuke/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "日本最古級の水田稲作集落跡・国史跡「板付遺跡」の展示館。環濠集落や初期水田の精密ジオラマ、出土遺物を展示。屋外に復元住居・水田あり。", "closed": false, "lat": 33.565445, "lng": 130.451004}, {"id": 16, "area": "福岡エリア", "city": "福岡市博多区", "name": "金隈遺跡甕棺展示館", "addr": "福岡県福岡市博多区金の隈1-39-52", "url": "https://bunkazai.city.fukuoka.lg.jp/cultural_properties/detail/429", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "北部九州最大級の弥生時代共同墓地（国史跡）。発掘当時のまま保存された多数の甕棺墓・土壙墓を屋内で間近に観察可能。", "closed": false, "lat": 33.561394, "lng": 130.472137}, {"id": 17, "area": "福岡エリア", "city": "福岡市西区", "name": "野方遺跡住居跡展示館", "addr": "福岡県福岡市西区野方5-11-25", "url": "https://yokanavi.com/spots/26863", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "弥生後期〜古墳前期の大規模環濠集落跡（国史跡）。竪穴住居跡や貯蔵穴などをそのまま保存公開し、集落と墓域の変遷を解説。", "closed": false, "lat": 33.555611, "lng": 130.305344}, {"id": 18, "area": "福岡エリア", "city": "福岡市東区", "name": "しかのしま資料館", "addr": "福岡県福岡市東区勝馬1803-1", "url": "https://www.shikanoshima-vc.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "志賀島の歴史・自然・民俗を紹介する資料館（休暇村志賀島隣接）。金印の大型模型、万葉集・元寇資料、漁具・農具等を展示。", "closed": false, "lat": 33.680405, "lng": 130.289078}, {"id": 19, "area": "福岡エリア", "city": "福岡市東区", "name": "九州大学総合研究博物館（箱崎サテライト）", "addr": "福岡県福岡市東区箱崎6-10-1", "url": "https://www.museum.kyushu-u.ac.jp/", "status": "類似", "statutory": false, "genre": "総合", "note": "九州大学の学術標本（自然史・考古・鉱物・技術史等）を公開する大学博物館。【最新動向】2026年5月16日に旧工学部本館3階の常設展示室がリニューアル再開（平日10:00〜16:00）。", "closed": false, "lat": 33.624725, "lng": 130.425125}, {"id": 20, "area": "福岡エリア", "city": "福岡市東区", "name": "九州大学医学歴史館", "addr": "福岡県福岡市東区馬出3-1-1", "url": "https://www.lab.med.kyushu-u.ac.jp/rekishikan/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "病院キャンパス内の福岡医科大学創立時（1903年）の解剖学講堂を復元活用。近代日本の医学・医療史資料や古式医療機器を展示。", "closed": false, "lat": 33.609234, "lng": 130.415726}, {"id": 21, "area": "福岡エリア", "city": "福岡市東区", "name": "九州産業大学美術館", "addr": "福岡県福岡市東区松香台2-3-1", "url": "https://www.kyusan-u.ac.jp/ksumuseum/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "大学附属の美術館（芸術学部15号館1F）。国内外の現代美術、デザイン、書、九州ゆかりの工芸作品等の企画展を一般公開。", "closed": false, "lat": 33.670216, "lng": 130.444656}, {"id": 22, "area": "福岡エリア", "city": "福岡市早良区", "name": "西南学院大学博物館（ドージャー記念館）", "addr": "福岡県福岡市早良区西新3-13-1", "url": "https://www.seinan-gu.ac.jp/museum/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "ヴォーリズ設計の旧本館・講堂（県指定有形文化財）を活用しキリスト教美術・歴史資料を収蔵。【最新動向】2025年4月1日より一時休館中（再開時期未定）。", "closed": true, "lat": 33.585373, "lng": 130.35878}, {"id": 23, "area": "福岡エリア", "city": "福岡市博多区", "name": "福岡市下水道博物館（ぽんプラザ内）", "addr": "福岡県福岡市博多区祇園町8-3", "url": "https://www.city.fukuoka.lg.jp/doro-gesuido/somu/hp/pon.html", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "実際のポンプ施設上に立地する下水道広報施設。プロジェクションマッピングや体験ゲームで都市インフラの仕組みや歴史を学習。", "closed": false, "lat": 33.591805, "lng": 130.410416}, {"id": 24, "area": "福岡エリア", "city": "福岡市中央区", "name": "王貞治ベースボールミュージアム", "addr": "福岡県福岡市中央区地行浜2-2-6 BOSS E・ZO FUKUOKA 4F", "url": "https://e-zofukuoka.com/obm/", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "世界のホームラン王・王貞治の功績・記念品を展示する「歴史ゾーン」と、野球の楽しさを体感する「89パーク」を展開。", "closed": false, "lat": 33.594341, "lng": 130.362411}, {"id": 25, "area": "福岡エリア", "city": "福岡市東区", "name": "ふくや 味の明太子工場 ハクハク", "addr": "福岡県福岡市東区社領2-14-28", "url": "https://117hakuhaku.com/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "辛子明太子メーカー「ふくや」の工場見学・食文化ミュージアム。製造ライン見学、博多の食と歴史の展示、明太子手作り体験あり。", "closed": false, "lat": 33.613121, "lng": 130.433655}, {"id": 26, "area": "福岡エリア", "city": "太宰府市", "name": "九州国立博物館", "addr": "福岡県太宰府市石坂4-7-2", "url": "https://www.kyuhaku.jp/", "status": "国立", "statutory": true, "genre": "歴史・考古", "note": "国内4番目の国立博物館。「日本文化の形成をアジア史的観点から捉える」をテーマに時代横断展示。体験室「あじっぱ」や大型特別展が充実。", "closed": false, "lat": 33.516113, "lng": 130.537247}, {"id": 27, "area": "福岡エリア", "city": "太宰府市", "name": "太宰府天満宮宝物殿", "addr": "福岡県太宰府市宰府4-7-1", "url": "https://keidai.art/", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "太宰府天満宮境内の歴史・美術博物館。国宝「翰苑」をはじめ、菅原道真ゆかりの宝物・古文書・刀剣・絵馬・工芸品など約5万点を所蔵。", "closed": false, "lat": 33.521496, "lng": 130.535431}, {"id": 28, "area": "福岡エリア", "city": "太宰府市", "name": "大宰府展示館", "addr": "福岡県太宰府市観世音寺4-6-1", "url": "https://www.kotodazaifu.net/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "特別史跡・大宰府政庁跡の隣接地に立地。出土した瓦・木簡・陶磁器や政庁の復元模型を展示し、古代「遠の朝廷」の全貌を解説。", "closed": false, "lat": 33.514568, "lng": 130.514862}, {"id": 29, "area": "福岡エリア", "city": "太宰府市", "name": "太宰府市文化ふれあい館", "addr": "福岡県太宰府市国分4-9-1", "url": "https://dazaifu-bunka.or.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "太宰府の歴史・考古・民俗の総合展示と市民ギャラリーを併設。万葉集「梅花の宴」や市内出土遺物に関する企画展を定期開催。", "closed": false, "lat": 33.520435, "lng": 130.509476}, {"id": 30, "area": "福岡エリア", "city": "太宰府市", "name": "水城館", "addr": "福岡県太宰府市国分2-17-10", "url": "https://www.kotodazaifu.net/mizukikan/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "664年築造の古代防衛施設「水城」（特別史跡）東門跡そばのガイダンス施設。構造模型や航空写真、展望デッキから歴史を学べる。", "closed": false, "lat": 33.521774, "lng": 130.498901}, {"id": 31, "area": "福岡エリア", "city": "春日市", "name": "春日市奴国の丘歴史資料館", "addr": "福岡県春日市岡本3-57", "url": "https://www.city.kasuga.fukuoka.jp/bunka_sports/history/historymuseum/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "弥生時代のクニ「奴国」の中心・須玖岡本遺跡群に隣接。国重要文化財の青銅器鋳型・ガラス勾玉関連資料など最先端の弥生文化を詳説。", "closed": false, "lat": 33.538219, "lng": 130.451645}, {"id": 32, "area": "福岡エリア", "city": "大野城市", "name": "おおのじょうシティミュージアム", "addr": "福岡県大野城市曙町3-8-3", "url": "https://www.onojo-occm.jp/", "status": "登録（県）", "statutory": true, "genre": "総合", "note": "大野城跡や牛頸須恵器窯跡などの展示・体験エリア・カフェを備えた総合ミュージアム。【名称変更】旧「大野城心のふるさと館」（令和8年6月改称）。", "closed": false, "lat": 33.534813, "lng": 130.48024}, {"id": 33, "area": "福岡エリア", "city": "筑紫野市", "name": "筑紫野市歴史博物館（ふるさと館ちくしの）", "addr": "福岡県筑紫野市二日市南1-9-1", "url": "https://www.city.chikushino.fukuoka.jp/life/4/18/90/", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "旧石器〜近現代の通史を展示。装飾古墳・五郎山古墳や古代官道・駅家、二日市温泉・長崎街道宿場町の歴史展示が充実。", "closed": false, "lat": 33.490829, "lng": 130.519791}, {"id": 34, "area": "福岡エリア", "city": "筑紫野市", "name": "五郎山古墳館", "addr": "福岡県筑紫野市原田3-9-5", "url": "https://www.city.chikushino.fukuoka.jp/life/4/18/91/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "国史跡・五郎山古墳（6世紀後半）の装飾壁画を保護公開。原寸大石室レプリカとCG映像で馬・弓・船などの彩色壁画を鑑賞可能。", "closed": false, "lat": 33.45224, "lng": 130.544373}, {"id": 35, "area": "福岡エリア", "city": "那珂川市", "name": "那珂川市中央公民館 文化財展示室", "addr": "福岡県那珂川市後野1-5-1", "url": "https://www.city.nakagawa.lg.jp/site/bunkazai/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "安徳大塚古墳や裂田溝関連をはじめ、市内の遺跡から出土した土器・石器・歴史資料を展示し那珂川市の歴史を紹介。", "closed": false, "lat": 33.505157, "lng": 130.417282}, {"id": 36, "area": "福岡エリア", "city": "那珂川市", "name": "松口月城記念館", "addr": "福岡県那珂川市仲2-5-1", "url": "https://getsujo.mirika.or.jp/", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "地元出身の医師・漢詩人・南画家である松口月城の作品・遺品・書簡等を保存・公開する記念館（ミリカローデン那珂川敷地内）。", "closed": false, "lat": 33.507317, "lng": 130.428238}, {"id": 37, "area": "福岡エリア", "city": "糸島市", "name": "糸島市立伊都国歴史博物館", "addr": "福岡県糸島市井原916", "url": "https://www.city.itoshima.lg.jp/m043/010/index.html", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "「伊都国」王墓・平原遺跡出土の国宝「内行花文鏡（国内最大級）」や銅鏡群など、邪馬台国時代の外交・交易を示す一級考古資料を展示。", "closed": false, "lat": 33.536762, "lng": 130.251465}, {"id": 38, "area": "福岡エリア", "city": "糸島市", "name": "福岡県立糸島高等学校郷土博物館", "addr": "福岡県糸島市前原南2-21-1", "url": "https://itoshima.fku.ed.jp/feature/museum/", "status": "指定（県）", "statutory": true, "genre": "歴史・考古", "note": "県立高校の施設でありながら博物館相当施設に指定された全国的に極めて希少な博物館。糸島地域の考古・歴史・民俗資料を6,000点以上所蔵。", "closed": false, "lat": 33.556644, "lng": 130.210022}, {"id": 39, "area": "福岡エリア", "city": "糸島市", "name": "糸島市立伊都郷土美術館", "addr": "福岡県糸島市前原東2-2-8", "url": "https://www.city.itoshima.lg.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "糸島ゆかりの美術家の作品を中心に収蔵・展示する市立美術館。絵画・彫刻・工芸などの企画展を年間を通じて開催。", "closed": false, "lat": 33.561634, "lng": 130.2034}, {"id": 40, "area": "福岡エリア", "city": "糸島市", "name": "糸島市立志摩歴史資料館", "addr": "福岡県糸島市志摩初1", "url": "https://www.city.itoshima.lg.jp/m044/010/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "旧志摩町エリアの考古資料（新町遺跡出土の支石墓関連資料等）や、製塩・漁業・農業の民俗資料を展示。", "closed": false, "lat": 33.583652, "lng": 130.185211}, {"id": 41, "area": "福岡エリア", "city": "宗像市", "name": "宗像大社神宝館", "addr": "福岡県宗像市田島2331", "url": "https://munakata-taisha.or.jp/shinpoukan.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "世界遺産「宗像・沖ノ島と関連遺産群」構成資産・宗像大社辺津宮境内。沖ノ島出土の国宝約8万点（金銅製馬具・鏡等）から厳選公開。", "closed": false, "lat": 33.831242, "lng": 130.514297}, {"id": 42, "area": "福岡エリア", "city": "宗像市", "name": "世界遺産ガイダンス施設 海の道むなかた館", "addr": "福岡県宗像市深田588", "url": "https://www.city.munakata.lg.jp/searoad/default.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "沖ノ島と宗像の歴史・文化を総合案内。3Dシアターやプロジェクションで沖ノ島を体感でき、国宝レプリカや実物考古資料を展示。", "closed": false, "lat": 33.833443, "lng": 130.510941}, {"id": 43, "area": "福岡エリア", "city": "宗像市", "name": "宗像市大島交流館", "addr": "福岡県宗像市大島901-4", "url": "https://www.city.munakata.lg.jp/kiji0037942/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "宗像大社中津宮・沖津宮遥拝所がある大島の歴史・民俗・自然・島嶼文化を紹介する交流・展示拠点。", "closed": false, "lat": 33.901234, "lng": 130.422653}, {"id": 44, "area": "福岡エリア", "city": "古賀市", "name": "古賀市立歴史資料館", "addr": "福岡県古賀市中央2-13-1", "url": "https://www.city.koga.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "リーパスプラザこが2階。旧石器〜近現代の通史展示に加え、馬具等の華やかな遺物が出土した国史跡・船原古墳の情報発信拠点。", "closed": false, "lat": 33.732227, "lng": 130.471375}, {"id": 45, "area": "福岡エリア", "city": "福津市", "name": "福津市複合文化センター（カメリアステージ）歴史資料館", "addr": "福岡県福津市津屋崎1-7-2", "url": "https://camellia-st.com/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "通史展示室に加え、世界遺産構成資産「新原・奴山古墳群展示室」を完備。CG映像やジオラマで古代の海上交流を紹介。", "closed": false, "lat": 33.786633, "lng": 130.46991}, {"id": 46, "area": "福岡エリア", "city": "福津市", "name": "在自唐坊跡展示館", "addr": "福岡県福津市津屋崎8-4-1", "url": "https://www.city.fukutsu.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "津屋崎小学校内。福津市在自地区の中世寺院・貿易関連遺跡「在自唐坊跡」の発掘成果と出土品を紹介する地域展示施設。", "closed": false, "lat": 33.792679, "lng": 130.470016}, {"id": 47, "area": "福岡エリア", "city": "糟屋郡宇美町", "name": "宇美町立歴史民俗資料館", "addr": "福岡県糟屋郡宇美町宇美1-1-22", "url": "https://www.town.umi.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "町内の古墳・遺跡出土遺物や宇美八幡宮ゆかりの歴史資料、炭鉱・農耕等の民俗資料を収集・公開。", "closed": false, "lat": 33.569714, "lng": 130.508087}, {"id": 48, "area": "福岡エリア", "city": "糟屋郡篠栗町", "name": "ささぐり・ふるさとアーカイブ（旧・篠栗町立歴史民俗資料室）", "addr": "福岡県糟屋郡篠栗町中央1-9-1", "url": "https://sasaguri-rekimin.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "クリエイト篠栗2階に機能を継承。町内遺跡出土品、昔の民具・農具、炭鉱や篠栗四国八十八箇所霊場の歴史資料を展示。", "closed": false, "lat": 33.624771, "lng": 130.524353}, {"id": 49, "area": "福岡エリア", "city": "糟屋郡志免町", "name": "志免町立歴史資料室", "addr": "福岡県糟屋郡志免町志免中央1-2-1", "url": "https://www.town.shime.lg.jp/site/bunkazai/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "生涯学習2号館内。七夕池古墳などの出土品のほか、国鉄志免鉱業所（志免炭鉱）の歴史を伝えるジオラマや資料を充実展示。", "closed": false, "lat": 33.591999, "lng": 130.479187}, {"id": 50, "area": "福岡エリア", "city": "糟屋郡須恵町", "name": "須恵町立歴史民俗資料館", "addr": "福岡県糟屋郡須恵町上須恵21-3", "url": "https://www.town.sue.fukuoka.jp/kanko_bunka_sports/rekishi_bunkazai/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "1973年に町立として九州で最初に開館。須恵焼窯跡資料、高鳥居城跡、江戸時代の眼科医資料、炭鉱資料など1万点以上を収蔵。", "closed": false, "lat": 33.595394, "lng": 130.525986}, {"id": 51, "area": "福岡エリア", "city": "糟屋郡須恵町", "name": "須恵町立美術センター久我記念館", "addr": "福岡県糟屋郡須恵町須恵77-1", "url": "https://www.town.sue.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "須恵町出身の洋画家・久我五千男の作品を常設展示し、企画展や地域美術の拠点として運営される町立美術館。", "closed": false, "lat": 33.599205, "lng": 130.516296}, {"id": 52, "area": "福岡エリア", "city": "糟屋郡新宮町", "name": "新宮町立歴史資料館", "addr": "福岡県糟屋郡新宮町新宮東2-5-1", "url": "https://www.town.shingu.fukuoka.jp/soshiki/rekishi_shiryo/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "シーオーレ新宮内。縄文・弥生の画期として学史上名高い「夜臼遺跡」の出土品を中心に、町内の考古・歴史資料を展示。", "closed": false, "lat": 33.705471, "lng": 130.448212}, {"id": 53, "area": "福岡エリア", "city": "糟屋郡粕屋町", "name": "粕屋町立歴史資料館", "addr": "福岡県糟屋郡粕屋町若宮1-1-1", "url": "https://www.town.kasuya.fukuoka.jp/li/020/090/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "粕屋フォーラム2階。古代の役所跡とされる阿恵遺跡や古代官道・駅家関連の出土品を中心に、町の歩みを公開。", "closed": false, "lat": 33.614193, "lng": 130.476059}, {"id": 54, "area": "福岡エリア", "city": "糟屋郡久山町", "name": "トリアスふれあい動物園", "addr": "福岡県糟屋郡久山町山田991", "url": "https://www.biopark.co.jp/toriuszoo/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "商業施設トリアス内にある小動物ふれあい型動物園（長崎バイオパーク運営）。※久山町に独立した町立資料館はなし。", "closed": false, "lat": 33.653065, "lng": 130.492249}, {"id": 55, "area": "福岡エリア", "city": "福岡市南区", "name": "花畑園芸公園", "addr": "福岡県福岡市南区柏原7-571-1", "url": "https://www.hanahataengei.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "旧果樹試験場を活用した福岡市立の園芸・植物公園。多彩な果樹・花木・草花の展示園や園芸相談・体験講習会が充実。", "closed": false, "lat": 33.525742, "lng": 130.387024}, {"id": 56, "area": "福岡エリア", "city": "福岡市南区", "name": "ABURAYAMA FUKUOKA（旧・もーもーらんど油山牧場／自然観察センター）", "addr": "福岡県福岡市南区柏原710-2", "url": "https://www.aburayama-fukuoka.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "油山の牧場エリア（乳牛・羊・ヤギ・馬等の動物ふれあい）と市民の森（自然観察センター）が一体化した福岡市立の大型自然体験施設。", "closed": false, "lat": 33.51199, "lng": 130.380661}, {"id": 57, "area": "福岡エリア", "city": "福岡市西区", "name": "のこのしまアイランドパーク", "addr": "福岡県福岡市西区能古島1624", "url": "https://nokonoshima.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "能古島北端に広がる自然植物公園。春の菜の花・秋のコスモスなど四季折々の花園と、ヤギ・ウサギ等と触れ合えるミニ動物園を備える。", "closed": false, "lat": 33.622845, "lng": 130.305939}, {"id": 58, "area": "北九州エリア", "city": "北九州市八幡東区", "name": "北九州市立自然史・歴史博物館（いのちのたび博物館）", "addr": "福岡県北九州市八幡東区東田2-4-1", "url": "https://www.kmnh.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "総合", "note": "西日本最大級の自然史・歴史総合博物館。約46億年の地球史を辿る恐竜骨格標本群と、北部九州の古代〜近現代の歴史ゾーンで構成。", "closed": false, "lat": 33.868401, "lng": 130.80806}, {"id": 59, "area": "北九州エリア", "city": "北九州市戸畑区", "name": "北九州市立美術館（本館）", "addr": "福岡県北九州市戸畑区西鞘ケ谷町21-1", "url": "https://kmma.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "美術・工芸", "note": "磯崎新設計「丘の上の双眼鏡」の建築で有名。ドガ、ルノワール、モネら印象派・西洋近代美術から現代美術・浮世絵まで約7,500点収蔵。", "closed": false, "lat": 33.870621, "lng": 130.827209}, {"id": 60, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市立美術館（分館）", "addr": "福岡県北九州市小倉北区室町1-1-1 リバーウォーク北九州5F", "url": "https://kmma.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "リバーウォーク北九州5階の都市型ギャラリー。【最新動向】2024年3月末より休館（休止）中（戸畑区の本館は通常開館）。", "closed": true, "lat": 33.885876, "lng": 130.875244}, {"id": 61, "area": "北九州エリア", "city": "北九州市門司区", "name": "出光美術館（門司）", "addr": "福岡県北九州市門司区東港町2-3", "url": "https://s-idemitsu-mm.or.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "美術・工芸", "note": "門司港レトロ地区の出光興産ゆかりの美術館。日本の書画（仙厓等）、東洋陶磁器など厳選名品を公開。2026年秋より工事後再開館中。", "closed": false, "lat": 33.948349, "lng": 130.965195}, {"id": 62, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市漫画ミュージアム", "addr": "福岡県北九州市小倉北区浅野2-14-5 あるあるCity5・6F", "url": "https://www.ktqmm.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "美術・工芸", "note": "松本零士、わたせせいぞう、北条司ら地元ゆかりの漫画家の軌跡を紹介。約7万冊が読める「閲覧ゾーン」も備える。", "closed": false, "lat": 33.888737, "lng": 130.883575}, {"id": 63, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市立松本清張記念館", "addr": "福岡県北九州市小倉北区城内2-3", "url": "https://www.seicho-mm.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "文学・音楽・スポーツ", "note": "小倉ゆかりの社会派推理作家・松本清張を顕彰。書斎・応接室を移築復元した「思索と創作の城」や直筆原稿・愛用品が圧巻。", "closed": false, "lat": 33.883595, "lng": 130.873062}, {"id": 64, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市立文学館", "addr": "福岡県北九州市小倉北区城内4-1", "url": "https://www.kitakyushucity-bungakukan.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "文学・音楽・スポーツ", "note": "森鷗外、林芙美子、火野葦平、松本清張ら北九州ゆかりの作家・文学作品を幅広く紹介する常設・企画展を開催。", "closed": false, "lat": 33.880253, "lng": 130.871445}, {"id": 65, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市平和のまちミュージアム", "addr": "福岡県北九州市小倉北区城内4-10", "url": "https://kitakyushu-peacemuseum.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "歴史・考古", "note": "2022年開館。旧陸軍小倉造兵廠空襲や原爆投下目標の歴史、市民の戦争体験と復興の歩みを証言映像と実物資料で展示。", "closed": false, "lat": 33.880402, "lng": 130.871253}, {"id": 66, "area": "北九州エリア", "city": "北九州市八幡西区", "name": "北九州市立長崎街道木屋瀬宿記念館", "addr": "福岡県北九州市八幡西区木屋瀬3-16-26", "url": "https://koyanose.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "歴史・考古", "note": "長崎街道・木屋瀬宿の歴史を伝える施設。江戸期の町家（旧高崎家住宅）や大庄屋資料、筑前六宿の文化を展示。", "closed": false, "lat": 33.778927, "lng": 130.719528}, {"id": 67, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "小倉城庭園", "addr": "福岡県北九州市小倉北区城内1-2", "url": "https://kokura-castle.jp/", "status": "登録（北九州市）", "statutory": true, "genre": "歴史・考古", "note": "小倉藩主・小笠原家の下屋敷書院と池泉回遊式庭園を復元。小笠原流礼法や茶道文化を体験・展示する歴史文化施設。", "closed": false, "lat": 33.88448, "lng": 130.875549}, {"id": 68, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "小倉城天守閣", "addr": "福岡県北九州市小倉北区城内2-1", "url": "https://kokura-castle.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "細川忠興築城の唐造り天守（1959年復元）。館内はシアターや体験展示が充実し、小倉藩史や巌流島の決闘を紹介。", "closed": false, "lat": 33.883744, "lng": 130.87287}, {"id": 69, "area": "北九州エリア", "city": "北九州市八幡東区", "name": "北九州市科学館（スペースLABO）", "addr": "福岡県北九州市八幡東区東田4-1-1", "url": "https://www.kitakyushuspacelabo.jp/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "2022年開館。国内最大級（30m）のドームを持つ最新鋭プラネタリウムや大型竜巻発生装置など体験に特化した科学館。", "closed": false, "lat": 33.874023, "lng": 130.810654}, {"id": 70, "area": "北九州エリア", "city": "北九州市八幡東区", "name": "北九州市環境ミュージアム", "addr": "福岡県北九州市八幡東区東田2-2-6", "url": "https://eco-museum.com/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "公害を市民・企業・行政の協働で克服した「環境首都・北九州」の歩みと地球温暖化・リサイクル・SDGsを学べる施設。", "closed": false, "lat": 33.868317, "lng": 130.807968}, {"id": 71, "area": "北九州エリア", "city": "北九州市若松区", "name": "北九州市エコタウンセンター", "addr": "福岡県北九州市若松区向洋町10-20", "url": "https://www.kitaq-ecotown.com/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "響灘の北九州エコタウン事業を紹介。家電・自動車・ペットボトル等の先進的リサイクル産業と循環型社会を解説。", "closed": false, "lat": 33.922417, "lng": 130.792175}, {"id": 72, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市ほたる館", "addr": "福岡県北九州市小倉北区熊谷2-5-1", "url": "https://hotarukan.jimdofree.com/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "ホタルや水辺の生態系を学べる専門博物館。昼夜逆転の通年飼育で一年中ホタルの発光を観察でき、屋外せせらぎ水路も整備。", "closed": false, "lat": 33.858341, "lng": 130.866043}, {"id": 73, "area": "北九州エリア", "city": "北九州市小倉南区", "name": "平尾台自然観察センター", "addr": "福岡県北九州市小倉南区平尾台1-4-40", "url": "https://www.crossroadfukuoka.jp/spot/13139", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "日本三大カルスト・平尾台の地形・鍾乳洞・動植物・野焼き文化を解説するビジターセンター。散策拠点としても活躍。", "closed": false, "lat": 33.756779, "lng": 130.894531}, {"id": 74, "area": "北九州エリア", "city": "北九州市八幡東区", "name": "北九州市立埋蔵文化財センター", "addr": "福岡県北九州市小倉北区金田1-1-3", "url": "https://www.city.kitakyushu.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "旧石器〜江戸時代の市内出土遺物を収蔵・展示。【最新動向】旧・小倉北区金田から旧八幡市民会館（八幡東区）への移転準備のため一時休館中。", "closed": true, "lat": 33.877441, "lng": 130.866623}, {"id": 75, "area": "北九州エリア", "city": "北九州市若松区", "name": "火野葦平資料館", "addr": "福岡県北九州市若松区本町3-13-1", "url": "https://www.city.kitakyushu.lg.jp/", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "若松出身の直木賞作家・火野葦平の業績を伝える資料館（若松市民会館内）。直筆原稿・書簡・愛用品等を保存・公開。", "closed": false, "lat": 33.901302, "lng": 130.807434}, {"id": 76, "area": "北九州エリア", "city": "北九州市八幡西区", "name": "八幡西生涯学習総合センター（黒崎歴史ふれあい館）", "addr": "福岡県北九州市八幡西区黒崎3-15-3", "url": "https://www.hitomirai.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "コムシティ内。長崎街道の宿場町・黒崎宿の歴史や町並み、岡田宮などの地域史を模型・パネル・出土資料で紹介。", "closed": false, "lat": 33.866608, "lng": 130.766144}, {"id": 77, "area": "北九州エリア", "city": "北九州市門司区", "name": "関門海峡ミュージアム（海峡ドラマシップ）", "addr": "福岡県北九州市門司区西海岸1-3-3", "url": "https://mojiko-retoro9.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "「関門海峡をまるごと楽しむ体験型博物館」。巨大スクリーン映像、大正の街並み「海峡レトロ通り」、操船シミュレーターなど見どころ満載。", "closed": false, "lat": 33.943962, "lng": 130.95929}, {"id": 78, "area": "北九州エリア", "city": "北九州市門司区", "name": "旧門司税関（門司税関広報展示室）", "addr": "福岡県北九州市門司区東港町1-24", "url": "https://www.customs.go.jp/moji/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "明治45年竣工の赤煉瓦庁舎を復元。1階は税関の歴史や密輸手口等を展示する広報展示室、3階は関門海峡を一望する展望室。", "closed": false, "lat": 33.947926, "lng": 130.963562}, {"id": 79, "area": "北九州エリア", "city": "北九州市門司区", "name": "旧門司三井倶楽部（アインシュタイン・林芙美子記念室）", "addr": "福岡県北九州市門司区港町7-1", "url": "https://mojiko-retoro9.jp/", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "大正10年竣工の三井物産迎賓館（国重要文化財）。アインシュタイン博士夫妻宿泊の客室復元と林芙美子記念室を公開。", "closed": false, "lat": 33.945477, "lng": 130.962524}, {"id": 80, "area": "北九州エリア", "city": "北九州市門司区", "name": "旧大阪商船（わたせせいぞうギャラリー）", "addr": "福岡県北九州市門司区港町7-18", "url": "https://mojiko-retoro9.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "大正6年竣工のオレンジタイルと八角塔が美しい洋館。北九州ゆかりのわたせせいぞう氏の常設ギャラリー等を設置。", "closed": false, "lat": 33.94622, "lng": 130.962311}, {"id": 81, "area": "北九州エリア", "city": "北九州市門司区", "name": "門司電気通信レトロ館（NTT門司電気通信レトロ館）", "addr": "福岡県北九州市門司区浜町4-1", "url": "https://www.ntt-west.co.jp/kyushu/moji/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "山田守設計の旧逓信省電話課庁舎（大正13年、近代化産業遺産）。明治〜現代の電信・電話機約380点を展示、交換機体験あり。", "closed": false, "lat": 33.949703, "lng": 130.966965}, {"id": 82, "area": "北九州エリア", "city": "北九州市門司区", "name": "九州鉄道記念館", "addr": "福岡県北九州市門司区清滝2-3-29", "url": "http://www.k-rhm.jp/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "旧九州鉄道本社の赤煉瓦建築を本館とする鉄道博物館。実物車両展示、九州鉄道史パノラマ、811系運転シミュレーター完備。", "closed": false, "lat": 33.943077, "lng": 130.961838}, {"id": 83, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "TOTOミュージアム", "addr": "福岡県北九州市小倉北区中島2-1-1", "url": "https://museum.toto.jp/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "TOTO創立100周年記念で開館。衛生陶器の歴史、日本の水まわり文化、ウォシュレット等の技術革新を豊富に展示（無料）。", "closed": false, "lat": 33.876823, "lng": 130.875198}, {"id": 84, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "ゼンリンミュージアム", "addr": "福岡県北九州市小倉北区室町1-1-1 リバーウォーク北九州14F", "url": "https://www.zenrin.co.jp/museum/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "地図大手ゼンリン収蔵の伊能図や江戸〜明治の古地図、西洋日本古地図コレクションを「歴史を映し出す地図」の視点で展示。", "closed": false, "lat": 33.886025, "lng": 130.875052}, {"id": 85, "area": "北九州エリア", "city": "北九州市八幡西区", "name": "安川電機みらい館", "addr": "福岡県北九州市八幡西区黒崎城石2-1", "url": "https://www.yaskawa.co.jp/robot-vil/miraikan/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "産業用ロボット世界大手・安川電機の体感型企業館。最新双腕ロボットやメカトロニクス技術を見学可能（原則平日・要予約・無料）。", "closed": false, "lat": 33.869198, "lng": 130.767685}, {"id": 86, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "到津の森公園", "addr": "福岡県北九州市小倉北区上到津4-1-8", "url": "https://www.itozu-zoo.jp/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "豊かな森を活かした環境配慮型動物園。生息環境を再現しゾウ・キリン・ライオン・レッサーパンダ等を間近に観察可能。", "closed": false, "lat": 33.872066, "lng": 130.847794}, {"id": 87, "area": "北九州エリア", "city": "北九州市若松区", "name": "響灘緑地（グリーンパーク）／ひびき動物ワールド", "addr": "福岡県北九州市若松区竹並1006", "url": "https://hibikinadagp.org/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "北九州市最大の公園内。カンガルー放養展示の動物ワールドや熱帯生態園（温室）、世界最大級ブランコ等を備える。", "closed": false, "lat": 33.912228, "lng": 130.723267}, {"id": 88, "area": "北九州エリア", "city": "北九州市門司区", "name": "白野江植物公園", "addr": "福岡県北九州市門司区白野江2", "url": "https://shiranoe.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "周防灘を望む北九州市唯一の市立植物公園。約800本の桜をはじめ四季折々の草花・野草を自然地形で楽しめる。", "closed": false, "lat": 33.936638, "lng": 131.005676}, {"id": 89, "area": "北九州エリア", "city": "中間市", "name": "中間市歴史民俗資料館", "addr": "福岡県中間市垣生660-1", "url": "https://www.city.nakama.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "中間市地域交流センター内。遠賀川流域の歴史や石炭採掘の記憶、堀川開削、古墳出土品・民俗資料を展示。", "closed": false, "lat": 33.817787, "lng": 130.699615}, {"id": 90, "area": "北九州エリア", "city": "遠賀郡芦屋町", "name": "芦屋歴史の里（歴史民俗資料館）", "addr": "福岡県遠賀郡芦屋町山鹿1200", "url": "https://www.town.ashiya.lg.jp/site/rekishinosato/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "港町として栄えた芦屋町の通史資料、山鹿貝塚等の考古資料、回船・漁具等の民俗資料を公開。", "closed": false, "lat": 33.905807, "lng": 130.667374}, {"id": 91, "area": "北九州エリア", "city": "遠賀郡芦屋町", "name": "芦屋釜の里", "addr": "福岡県遠賀郡芦屋町山鹿1558-3", "url": "https://www.town.ashiya.lg.jp/site/ashiyagama/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "室町期に茶の湯釜の最高峰と謳われた「芦屋釜」の復興・継承拠点。復元展示室・工房・立礼席・庭園を整備。", "closed": false, "lat": 33.902618, "lng": 130.663956}, {"id": 92, "area": "北九州エリア", "city": "遠賀郡水巻町", "name": "水巻町歴史資料館", "addr": "福岡県遠賀郡水巻町古賀3-18-1", "url": "https://www.town.mizumaki.lg.jp/museum/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "遠賀川中下流域の古代遺跡出土品、近代の炭鉱・堀川水運資料、昔の生活用具等を保存・公開。", "closed": false, "lat": 33.863224, "lng": 130.691986}, {"id": 93, "area": "北九州エリア", "city": "遠賀郡岡垣町", "name": "岡垣町地域交流センター（文化財展示室）", "addr": "福岡県遠賀郡岡垣町海老津駅前10-16", "url": "http://sanryai.info/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "町内の弥生・古墳時代の遺跡出土遺物や地域の歴史・文化財に関する展示を行う資料室。", "closed": false, "lat": 33.842827, "lng": 130.623337}, {"id": 94, "area": "北九州エリア", "city": "遠賀郡遠賀町", "name": "遠賀町ふれあいの里（民俗資料館）", "addr": "福岡県遠賀郡遠賀町浅木2-31-1", "url": "https://fureai-onga.com/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "遠賀町の農業・暮らしの道具を中心に郷土の歴史と伝統的な民俗文化を保存・紹介する資料館。", "closed": false, "lat": 33.832371, "lng": 130.665619}, {"id": 95, "area": "北九州エリア", "city": "北九州市小倉南区", "name": "花農丘公園（北九州市立総合農事センター）", "addr": "福岡県北九州市小倉南区横代東町1-6-1", "url": "https://k-nouji.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "四季の花木・温室展示と「動物ふれあい広場」（カピバラ・ポニー・ヤギ・ヒツジ等）を備えた北九州市立の農業・動植物公園。", "closed": false, "lat": 33.834156, "lng": 130.899704}, {"id": 96, "area": "北九州エリア", "city": "北九州市小倉北区", "name": "北九州市立水環境館", "addr": "福岡県北九州市小倉北区船場町1-2", "url": "https://mizukankyokan.jp/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "紫川の生き物と水辺環境を学べる入館無料の河川水族館・学習施設。川の中を覗ける大型河川観察窓や回遊水槽が人気。", "closed": false, "lat": 33.885395, "lng": 130.877762}, {"id": 97, "area": "北九州エリア", "city": "北九州市若松区", "name": "北九州市響灘ビオトープ", "addr": "福岡県北九州市若松区響町1-126-1", "url": "https://www.hibikinadabiotope.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "西日本最大級のビオトープ（ネイチャーセンター併設）。希少な野鳥や湿生動植物の生態系を間近に観察できる自然観察園。", "closed": false, "lat": 33.940109, "lng": 130.821747}, {"id": 98, "area": "筑豊エリア", "city": "田川市", "name": "田川市石炭・歴史博物館", "addr": "福岡県田川市伊田2734-1", "url": "https://coalhistory-tagawa.com/", "status": "登録（県）", "statutory": true, "genre": "産業・企業", "note": "ユネスコ「世界の記憶」山本作兵衛炭鉱記録画・日記原画を収蔵公開。炭鉱住宅復元、野外SL・大型採炭機械、古代史資料を展示。", "closed": false, "lat": 33.641747, "lng": 130.815109}, {"id": 99, "area": "筑豊エリア", "city": "田川市", "name": "田川市美術館", "addr": "福岡県田川市新町11-56", "url": "https://tagawa-art.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "筑豊地区初の公立美術館。地元ゆかりの作品や炭鉱・労働・記憶をテーマとする近現代アートの企画展で高い評価。", "closed": false, "lat": 33.643562, "lng": 130.806381}, {"id": 100, "area": "筑豊エリア", "city": "直方市", "name": "直方市石炭記念館", "addr": "福岡県直方市直方692-4", "url": "https://www.city.nogata.fukuoka.jp/shisei/_1242/_2795/_2693.html", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "旧筑豊石炭鉱業組合直方会議所（明治43年築）。開坑・採掘技術・保安の歴史を実物機器や坑内模型、野外SLで伝える。", "closed": false, "lat": 33.742584, "lng": 130.726135}, {"id": 101, "area": "筑豊エリア", "city": "直方市", "name": "直方谷尾美術館", "addr": "福岡県直方市殿町10-35", "url": "https://yumenity.com/nogata-tanio-art-museum/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "昭和初期の旧医院洋館を活かした市立美術館。谷尾欽也コレクションや絵画・陶芸・現代美術の企画展を開催。", "closed": false, "lat": 33.743305, "lng": 130.728271}, {"id": 102, "area": "筑豊エリア", "city": "直方市", "name": "直方歳時館（旧堀三太郎邸）", "addr": "福岡県直方市新町1-1-18", "url": "https://yumenity.com/nogata-saijikan/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "明治31年築の炭鉱経営者・堀三太郎旧邸（国登録有形文化財）。近代和風建築の見学と文化交流拠点。", "closed": false, "lat": 33.740978, "lng": 130.727249}, {"id": 103, "area": "筑豊エリア", "city": "飯塚市", "name": "飯塚市歴史資料館", "addr": "福岡県飯塚市柏の森959-1", "url": "https://www.city.iizuka.lg.jp/site/rekishi/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "国重要文化財「立岩遺跡堀田甕棺群出土品（前漢鏡・鉄戈等）」をはじめ、長崎街道飯塚宿や筑豊炭鉱史を網羅展示。", "closed": false, "lat": 33.643051, "lng": 130.697021}, {"id": 104, "area": "筑豊エリア", "city": "飯塚市", "name": "旧伊藤伝右衛門邸", "addr": "福岡県飯塚市幸袋300", "url": "https://www.city.iizuka.lg.jp/life/4/19/163/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "炭鉱王・伊藤伝右衛門本邸、歌人・柳原白蓮ゆかりの邸宅（国指定名勝・重文）。和洋折衷の豪奢建築と庭園を公開。", "closed": false, "lat": 33.661854, "lng": 130.686615}, {"id": 105, "area": "筑豊エリア", "city": "嘉麻市", "name": "嘉麻市立織田廣喜美術館", "addr": "福岡県嘉麻市上臼井767", "url": "https://odabi.libweb.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "旧碓井町出身の洋画家・織田廣喜の作品を中心に収蔵展示。詩情豊かな人物画・風景画の世界観を堪能できる。", "closed": false, "lat": 33.560463, "lng": 130.708603}, {"id": 106, "area": "筑豊エリア", "city": "嘉麻市", "name": "嘉麻市碓井郷土館", "addr": "福岡県嘉麻市上臼井767", "url": "https://www.city.kama.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "織田廣喜美術館内に併設。旧碓井町域の考古・歴史・民俗資料や昔の生活用具を保存公開。", "closed": false, "lat": 33.560612, "lng": 130.708411}, {"id": 107, "area": "筑豊エリア", "city": "嘉麻市", "name": "嘉麻市碓井平和祈念館", "addr": "福岡県嘉麻市上臼井767", "url": "https://www.city.kama.lg.jp/soshiki/27/45559.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "碓井図書館2階。戦時下の生活資料、出征兵士の遺品、空襲関連記録を展示し平和の尊さを伝える。", "closed": false, "lat": 33.560244, "lng": 130.708626}, {"id": 108, "area": "筑豊エリア", "city": "嘉麻市", "name": "嘉麻市稲築文化ふれあい伝承館", "addr": "福岡県嘉麻市山野1619-4", "url": "https://www.city.kama.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "旧稲築町エリアの歴史・文化・炭鉱の記憶や民俗伝承を紹介する地域資料施設。", "closed": false, "lat": 33.612644, "lng": 130.710007}, {"id": 109, "area": "筑豊エリア", "city": "宮若市", "name": "宮若市石炭記念館", "addr": "福岡県宮若市上大隈573", "url": "https://www.city.miyawaka.lg.jp/kiji003446017/index.html", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "貝島炭鉱で栄えた旧宮田町の石炭産業史を伝える施設。坑内ジオラマ、採炭道具、炭鉱町の写真・資料を展示。", "closed": false, "lat": 33.71278, "lng": 130.670395}, {"id": 110, "area": "筑豊エリア", "city": "鞍手郡鞍手町", "name": "鞍手町歴史民俗博物館", "addr": "福岡県鞍手郡鞍手町小牧2097", "url": "https://www.town.kurate.lg.jp/bunka/gyomu.html", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "遠賀川流域の古墳文化・古代遺跡出土品、干拓・水運史、炭鉱および農具等の民俗資料を体系的に展示する登録博物館。", "closed": false, "lat": 33.796379, "lng": 130.697052}, {"id": 111, "area": "筑豊エリア", "city": "鞍手郡小竹町", "name": "兵士・庶民の戦争資料館", "addr": "福岡県鞍手郡小竹町御徳415-13", "url": "https://www.crossroadfukuoka.jp/spot/15855", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "1979年開設の日本初の私設戦争資料館。約3,000点の軍服・千人針・日用品等を所蔵し、多くに直接手で触れられる体験展示。", "closed": false, "lat": 33.708248, "lng": 130.713654}, {"id": 112, "area": "筑豊エリア", "city": "嘉穂郡桂川町", "name": "王塚装飾古墳館", "addr": "福岡県嘉穂郡桂川町寿命376", "url": "https://www.town.keisen.fukuoka.jp/ouzuka/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "国特別史跡・王塚古墳（6世紀前半）に隣接。6色鮮やかな壁画を再現した原寸大石室レプリカ内部に入室見学可能。", "closed": false, "lat": 33.589413, "lng": 130.662552}, {"id": 113, "area": "筑豊エリア", "city": "田川郡香春町", "name": "香春町歴史資料館", "addr": "福岡県田川郡香春町高野987-1", "url": "https://www.town.kawara.fukuoka.jp/s032/030/040/010/rekisisiryoukann.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "町民センター2階。香春岳の古代採銅・製錬史、神社仏閣・修験文化、古文書、考古・民俗資料を展示。", "closed": false, "lat": 33.665901, "lng": 130.857346}, {"id": 114, "area": "筑豊エリア", "city": "田川郡添田町", "name": "英彦山修験道館", "addr": "福岡県田川郡添田町英彦山665-1", "url": "https://www.town.soeda.fukuoka.jp/life/4/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "日本三大修験の霊山・英彦山の中腹に立地。山伏の法具・装束、国重文の御正体・板笈、仏像・絵図等を公開。", "closed": false, "lat": 33.475906, "lng": 130.907059}, {"id": 115, "area": "筑豊エリア", "city": "田川郡添田町", "name": "添田町歴史民俗資料館（財蔵坊）", "addr": "福岡県田川郡添田町英彦山1249", "url": "https://www.town.soeda.fukuoka.jp/life/4/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "英彦山山伏の宿坊建築（県指定有形民俗文化財）を活用。江戸〜明治期の修験者の生活空間と民俗資料を展示。", "closed": false, "lat": 33.48558, "lng": 130.903351}, {"id": 116, "area": "筑豊エリア", "city": "田川郡糸田町", "name": "糸田町歴史資料館", "addr": "福岡県田川郡糸田町2023-1", "url": "https://www.town.itoda.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "糸田町民会館内。町内遺跡出土品、炭鉱全盛期の資料、地域の歴史・民俗資料を展示公開。", "closed": false, "lat": 33.652779, "lng": 130.77916}, {"id": 117, "area": "筑豊エリア", "city": "田川郡大任町", "name": "ふるさと館おおとう", "addr": "福岡県田川郡大任町今任原1666-2", "url": "https://www.town.oto.fukuoka.jp/kiji003331/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "大任町の考古遺物や歴史、昔の暮らしの道具を保存・紹介する資料施設。", "closed": false, "lat": 33.628174, "lng": 130.849579}, {"id": 118, "area": "筑豊エリア", "city": "田川郡福智町", "name": "福智町図書館・歴史資料館 ふくちのち", "addr": "福岡県田川郡福智町赤池970-2", "url": "https://fukuchinochi.com/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "図書館・歴史資料館・カフェが融合した複合施設。福智町の歴史・炭鉱・民俗資料を親しみやすく展示。", "closed": false, "lat": 33.693176, "lng": 130.762115}, {"id": 119, "area": "筑豊エリア", "city": "田川郡福智町", "name": "上野焼陶芸館", "addr": "福岡県田川郡福智町上野2811-1", "url": "https://www.aganoyaki-fukuchi.com/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "国指定伝統的工芸品「上野焼（あがのやき）」の展示拠点。各窯元の代表作約1,200点を展示・紹介。", "closed": false, "lat": 33.72007, "lng": 130.780426}, {"id": 120, "area": "筑豊エリア", "city": "飯塚市", "name": "ピクニカ共和国", "addr": "福岡県飯塚市八木山長倉2288", "url": "https://www.piknica.com/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "八木山高原の自然豊かな体験型ふれあい動物園。約50〜80種の小動物・家畜が暮らし、抱っこ体験や乗馬・エサやりが楽しめる。", "closed": false, "lat": 33.633713, "lng": 130.602097}, {"id": 121, "area": "筑後エリア", "city": "久留米市", "name": "久留米市美術館", "addr": "福岡県久留米市野中町1015", "url": "https://www.ishibashi-bunka.jp/kcam/", "status": "登録（県）", "statutory": true, "genre": "美術・工芸", "note": "石橋文化センター内の名門美術館（旧・石橋美術館）。青木繁・坂本繁二郎・髙島野十郎らの傑作を軸に展開。令和8年3月登録。", "closed": false, "lat": 33.311935, "lng": 130.53035}, {"id": 122, "area": "筑後エリア", "city": "久留米市", "name": "福岡県青少年科学館", "addr": "福岡県久留米市東櫛原町1713", "url": "https://science.pref.fukuoka.jp/", "status": "指定（県）", "statutory": true, "genre": "科学・自然", "note": "宇宙・地球・科学技術を五感で学ぶ県立体験型科学館。プラネタリウム「コスモシアター」や多彩な参加型展示を完備。", "closed": false, "lat": 33.318035, "lng": 130.528137}, {"id": 123, "area": "筑後エリア", "city": "久留米市", "name": "有馬記念館", "addr": "福岡県久留米市篠山町444", "url": "https://www.arimakinenkan.or.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "久留米城（篠山城）跡内。旧久留米藩主・有馬家の大名道具、武具甲冑、古文書、美術工芸品を保存公開。", "closed": false, "lat": 33.328449, "lng": 130.506805}, {"id": 124, "area": "筑後エリア", "city": "久留米市", "name": "久留米市立草野歴史資料館", "addr": "福岡県久留米市草野町草野411-1", "url": "https://welcome-kurume.com/kusano/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "耳納北麓・草野の伝統的な町並み内。地域の古文書・民俗資料・建築文化や山辺道の歴史を紹介。", "closed": false, "lat": 33.319145, "lng": 130.635605}, {"id": 125, "area": "筑後エリア", "city": "久留米市", "name": "久留米文化財収蔵館", "addr": "福岡県久留米市諏訪野町1830-6", "url": "https://www.city.kurume.fukuoka.jp/1080kankou/2015bunkazai/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "総合教育センター内。筑後国府跡など市内遺跡の出土遺物を整理・保管・公開する考古拠点施設。", "closed": false, "lat": 33.306896, "lng": 130.521423}, {"id": 126, "area": "筑後エリア", "city": "久留米市", "name": "坂本繁二郎生家", "addr": "福岡県久留米市京町224-1", "url": "https://www.city.kurume.fukuoka.jp/1080kankou/2015bunkazai/3040hanjirou/index.html", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "近代洋画の巨匠・坂本繁二郎の生家（久留米市唯一現存の武家屋敷・県指定有形文化財）。生涯と画業を紹介。", "closed": false, "lat": 33.320038, "lng": 130.499176}, {"id": 127, "area": "筑後エリア", "city": "久留米市", "name": "久留米市鳥類センター", "addr": "福岡県久留米市東櫛原町1667", "url": "https://kurumekoen.org/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "中央公園内の鳥類専門中心の動物園。クジャク、フラミンゴ、ペンギン、ツル、猛禽類など約70種を飼育展示。", "closed": false, "lat": 33.323521, "lng": 130.521088}, {"id": 128, "area": "筑後エリア", "city": "久留米市", "name": "久留米市世界のつばき館", "addr": "福岡県久留米市草野町矢作490-2", "url": "https://www.kurume-tsubakikan.jp/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "ガラス温室で世界各地の珍しい原種ツバキを鑑賞できる植物展示施設。屋外のツバキ庭園も併設。", "closed": false, "lat": 33.315292, "lng": 130.627396}, {"id": 129, "area": "筑後エリア", "city": "久留米市", "name": "筑後川防災施設くるめウス", "addr": "福岡県久留米市新合川1-1-3", "url": "http://kurumeus.net/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "九州最大の大河・筑後川の歴史、水害の記録、治水・防災を学ぶ施設。流域の魚類ジオラマ水槽も併設。", "closed": false, "lat": 33.322468, "lng": 130.535889}, {"id": 130, "area": "筑後エリア", "city": "大牟田市", "name": "大牟田市石炭産業科学館", "addr": "福岡県大牟田市岬町6-23", "url": "https://sekitankan.com/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "世界遺産「三池炭鉱」の歴史と石炭・エネルギー科学を学ぶ総合科学館。地下400mを体感するダイナミックトンネルが人気。", "closed": false, "lat": 33.031853, "lng": 130.424011}, {"id": 131, "area": "筑後エリア", "city": "大牟田市", "name": "大牟田市立三池カルタ・歴史資料館", "addr": "福岡県大牟田市宝坂町2-2-3", "url": "https://karuta-rekishi.com/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "日本唯一の公立カルタ専門資料館（カルタックスおおむた内）。天正カルタや世界のカルタと三池藩・炭鉱史を併設展示。", "closed": false, "lat": 33.0233, "lng": 130.444504}, {"id": 132, "area": "筑後エリア", "city": "大牟田市", "name": "大牟田市動物園", "addr": "福岡県大牟田市昭和町163", "url": "https://omutacityzoo.org/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "「動物福祉（アニマルウェルフェア）」の先進的取り組み（ハズバンダリートレーニング等）で全国から注目の動物園。", "closed": false, "lat": 33.019047, "lng": 130.444672}, {"id": 133, "area": "筑後エリア", "city": "柳川市", "name": "立花家史料館", "addr": "福岡県柳川市新外町1", "url": "http://www.tachibana-museum.jp/", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "国指定名勝「立花氏庭園（御花）」内。国宝「短刀 銘 吉光」、脇指「雷切丸」、金箔押桃形兜など約3万点を順次展示。", "closed": false, "lat": 33.158058, "lng": 130.398209}, {"id": 134, "area": "筑後エリア", "city": "柳川市", "name": "北原白秋生家・記念館（柳川市立歴史民俗資料館）", "addr": "福岡県柳川市沖端町55-1", "url": "https://www.hakushu.or.jp/", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "詩人・北原白秋の生家保存復元と記念館。直筆原稿・童謡資料と水郷柳川の民俗・有明海漁具等を併せて公開。", "closed": false, "lat": 33.158981, "lng": 130.393265}, {"id": 135, "area": "筑後エリア", "city": "柳川市", "name": "柳川古文書館", "addr": "福岡県柳川市隅町71-2", "url": "https://www.city.yanagawa.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "大友家文書や立花家文書をはじめ、筑後地方の膨大な古文書・歴史資料を収集・修復・保存・公開する専門機関。", "closed": false, "lat": 33.166286, "lng": 130.413437}, {"id": 136, "area": "筑後エリア", "city": "柳川市", "name": "柳川市立雲竜の館", "addr": "福岡県柳川市大和町鷹ノ尾151-2", "url": "https://www.crossroadfukuoka.jp/spot/12828", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "横綱土俵入り「雲龍型」創始者・第10代横綱・雲龍久吉の記念館。大相撲資料と有明海干拓史を展示。", "closed": false, "lat": 33.133457, "lng": 130.432571}, {"id": 137, "area": "筑後エリア", "city": "八女市", "name": "八女市岩戸山歴史文化交流館「いわいの郷」", "addr": "福岡県八女市吉田1562-1", "url": "https://www.city.yame.fukuoka.jp/iwatoyama/index.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "北部九州最大の前方後円墳・国史跡「岩戸山古墳」隣接。筑紫君磐井の歴史や出土石人・石馬を映像・模型で解説。", "closed": false, "lat": 33.226978, "lng": 130.557495}, {"id": 138, "area": "筑後エリア", "city": "八女市", "name": "八女伝統工芸館", "addr": "福岡県八女市本町2-123-2", "url": "https://www.yame-kougeikan.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "八女福島仏壇、八女提灯、八女手すき和紙、久留米絣などを常設展示。職人実演や手すき和紙体験も充実。", "closed": false, "lat": 33.208797, "lng": 130.553162}, {"id": 139, "area": "筑後エリア", "city": "八女市", "name": "八女民俗資料館", "addr": "福岡県八女市本町2-123-2", "url": "https://www.yame-kougeikan.jp/info_minzoku.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "八女伝統工芸館内。矢部川流域の農耕具、茶業、和紙、生活民具など八女地域の民俗文化資料を展示。", "closed": false, "lat": 33.208946, "lng": 130.55297}, {"id": 140, "area": "筑後エリア", "city": "八女市", "name": "八女市田崎廣助美術館", "addr": "福岡県八女市立花町原島108-1", "url": "https://www.city.yame.fukuoka.jp/art_museum/index.html", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "文化勲章受章の洋画家・田崎廣助の作品を収蔵公開。「山の画家」による雄大な阿蘇・桜島・富士山等の油彩画を展示。", "closed": false, "lat": 33.206581, "lng": 130.5905}, {"id": 141, "area": "筑後エリア", "city": "八女市", "name": "古陶星野焼展示館", "addr": "福岡県八女市星野村11865-1", "url": "https://www.hoshinofurusato.jp/pottery/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "一度は途絶えた幻の陶器「星野焼」の古陶作品・窯跡資料や再興後の作品を保存公開する施設。", "closed": false, "lat": 33.249599, "lng": 130.761124}, {"id": 142, "area": "筑後エリア", "city": "八女市", "name": "星の文化館", "addr": "福岡県八女市星野村10828-1", "url": "https://www.hoshinofurusato.jp/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "星野村の澄んだ夜空を活かす天文科学館。国内最大級（口径100cm）の大型望遠鏡やプラネタリウム、宇宙展示を備える。", "closed": false, "lat": 33.249748, "lng": 130.760932}, {"id": 143, "area": "筑後エリア", "city": "筑後市", "name": "九州芸文館", "addr": "福岡県筑後市津島1131", "url": "https://www.kyushu-geibun.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "筑後広域公園内の隈研吾設計の芸術文化交流施設。筑後地方の伝統工芸・現代アートの企画展やワークショップ拠点。", "closed": false, "lat": 33.179882, "lng": 130.494553}, {"id": 144, "area": "筑後エリア", "city": "筑後市", "name": "筑後市郷土資料館", "addr": "福岡県筑後市水田17-2", "url": "https://www.city.chikugo.lg.jp/kyodo.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "筑後郷土史研究会運営（入館無料）。農耕具・生活用具、久留米絣・手すき和紙・和傘の道具、考古出土品を展示。", "closed": false, "lat": 33.198536, "lng": 130.486099}, {"id": 145, "area": "筑後エリア", "city": "大川市", "name": "古賀政男音楽博物館分館 古賀政男記念館", "addr": "福岡県大川市三丸844", "url": "https://www.kumin.ne.jp/kinenkan/", "status": "登録（県）", "statutory": true, "genre": "文学・音楽・スポーツ", "note": "国民的作曲家・古賀政男の生家横に建つ登録博物館。楽譜・愛用マンドリン・ギター・遺品・映像資料を展示。", "closed": false, "lat": 33.191261, "lng": 130.383163}, {"id": 146, "area": "筑後エリア", "city": "大川市", "name": "大川市立清力美術館", "addr": "福岡県大川市鐘ヶ江77-16", "url": "https://www.city.okawa.lg.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "旧清力酒造事務所（明治後期の洋風建築・国登録有形文化財）を活用。地域美術家作品や企画展を公開。", "closed": false, "lat": 33.23838, "lng": 130.388107}, {"id": 147, "area": "筑後エリア", "city": "小郡市", "name": "九州歴史資料館", "addr": "福岡県小郡市三沢5208-3", "url": "https://kyureki.jp/", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "県の歴史・埋蔵文化財研究の中核館（2010年に太宰府市から小郡市へ移転）。大宰府跡出土品や重文を体系展示。", "closed": false, "lat": 33.43898, "lng": 130.557968}, {"id": 148, "area": "筑後エリア", "city": "小郡市", "name": "野田宇太郎文学資料館", "addr": "福岡県小郡市大板井136-1", "url": "http://www.library-ogori.jp/noda/index.html", "status": "類似", "statutory": false, "genre": "文学・音楽・スポーツ", "note": "小郡市立図書館併設。「文学散歩」創始者・詩人・編集者の野田宇太郎の業績・蔵書・直筆資料を展示。", "closed": false, "lat": 33.396854, "lng": 130.562485}, {"id": 149, "area": "筑後エリア", "city": "小郡市", "name": "小郡市埋蔵文化財調査センター", "addr": "福岡県小郡市三沢5147-3", "url": "https://kodaitaiken-ogori.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "古代体験館おごおり併設。弥生〜古代遺跡が密集する市内の出土品を整理・保管・展示する拠点施設。", "closed": false, "lat": 33.434696, "lng": 130.557343}, {"id": 150, "area": "筑後エリア", "city": "うきは市", "name": "うきは市立浮羽歴史民俗資料館", "addr": "福岡県うきは市浮羽町朝田560-1", "url": "https://www.city.ukiha.fukuoka.jp/kiji0037871/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "旧浮羽町エリアの装飾古墳関連資料や考古出土品、林業・農業・山間部の民俗資料を展示。", "closed": false, "lat": 33.330547, "lng": 130.79213}, {"id": 151, "area": "筑後エリア", "city": "うきは市", "name": "うきは市立吉井歴史民俗資料館", "addr": "福岡県うきは市吉井町983-1", "url": "https://www.city.ukiha.fukuoka.jp/kiji0035110/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "白壁土蔵の町並みが残る吉井エリアの古文書・商家資料・生活道具・考古資料を公開。", "closed": false, "lat": 33.342522, "lng": 130.751236}, {"id": 152, "area": "筑後エリア", "city": "朝倉市", "name": "朝倉市秋月博物館", "addr": "福岡県朝倉市秋月野鳥532", "url": "https://www.city.asakura.lg.jp/site/museum/", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "秋月城跡付近（旧称：朝倉市秋月郷土館）。秋月黒田藩の武具・古文書・美術工芸品・城下町資料を収蔵公開。", "closed": false, "lat": 33.468521, "lng": 130.694305}, {"id": 153, "area": "筑後エリア", "city": "朝倉市", "name": "秋月美術館", "addr": "福岡県朝倉市秋月野鳥695-1", "url": "http://akizuki-foundation.or.jp/", "status": "指定（県）", "statutory": true, "genre": "美術・工芸", "note": "横山大観・川合玉堂・東山魁夷ら近代日本画や西洋名画を収蔵。【最新動向】2026年12月15日〜2027年2月末（予定）冬季休業中。", "closed": true, "lat": 33.469189, "lng": 130.693008}, {"id": 154, "area": "筑後エリア", "city": "朝倉市", "name": "甘木歴史資料館", "addr": "福岡県朝倉市甘木216-2", "url": "https://www.city.asakura.lg.jp/site/amagihistory/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "旧甘木市の旧石器〜近現代通史を展示。平塚川添遺跡など弥生時代の重要出土品や農具・生活資料が充実。", "closed": false, "lat": 33.414879, "lng": 130.659576}, {"id": 155, "area": "筑後エリア", "city": "みやま市", "name": "みやま市歴史資料館", "addr": "福岡県みやま市瀬高町下庄800-1", "url": "https://miyama.libweb.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "みやま市立図書館併設。国史跡「女山神籠石」や名木野古墳群の出土品・模型で矢部川流域の歴史を解説。", "closed": false, "lat": 33.15395, "lng": 130.475754}, {"id": 156, "area": "筑後エリア", "city": "朝倉郡筑前町", "name": "筑前町立大刀洗平和記念館", "addr": "福岡県朝倉郡筑前町高田2561-1", "url": "https://tachiarai-heiwa.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "旧陸軍「大刀洗飛行場」跡近く。世界唯一現存の零式艦上戦闘機三二型や特攻隊員の遺書・遺影を展示。", "closed": false, "lat": 33.412548, "lng": 130.619492}, {"id": 157, "area": "筑後エリア", "city": "朝倉郡東峰村", "name": "小石原焼伝統産業会館", "addr": "福岡県朝倉郡東峰村小石原730-9", "url": "https://toho-info.com/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "陶磁器初の伝統的工芸品指定「小石原焼」と遠州七窯「高取焼」の古窯出土品・歴代作品を展示。陶芸体験も可能。", "closed": false, "lat": 33.469749, "lng": 130.812576}, {"id": 158, "area": "筑後エリア", "city": "朝倉郡東峰村", "name": "山村文化交流の郷 いぶき館", "addr": "福岡県朝倉郡東峰村福井2296-1", "url": "https://toho-info.com/", "status": "類似", "statutory": false, "genre": "産業・企業", "note": "宝珠山炭坑の歴史、伊藤伝右衛門ゆかりの炭鉱倶楽部復元棟、英彦山修験道や村の民俗文化を展示。", "closed": false, "lat": 33.393318, "lng": 130.871277}, {"id": 159, "area": "筑後エリア", "city": "朝倉郡東峰村", "name": "東峰村災害伝承館", "addr": "福岡県朝倉郡東峰村宝珠山6410", "url": "https://toho-info.com/", "status": "類似", "statutory": false, "genre": "科学・自然", "note": "林業総合センター2階。2017年九州北部豪雨の被害の記憶と教訓、復興の歩みを写真・映像・証言で伝える施設。", "closed": false, "lat": 33.423416, "lng": 130.878357}, {"id": 160, "area": "筑後エリア", "city": "三井郡大刀洗町", "name": "大刀洗町郷土資料室", "addr": "福岡県三井郡大刀洗町冨多819", "url": "https://www.town.tachiarai.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "大刀洗ドリームセンター内。遺跡出土品、近世〜近代の歴史、昔の生活用具や文化財を保存展示。", "closed": false, "lat": 33.372162, "lng": 130.621872}, {"id": 161, "area": "筑後エリア", "city": "八女郡広川町", "name": "こふんピア広川（広川町古墳公園資料館）", "addr": "福岡県八女郡広川町一條1436-2", "url": "https://www.town.hirokawa.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "石人・石馬で知られる国史跡「石人山古墳」等の八女古墳群ガイダンス施設。古墳時代の祭祀・葬制や装飾石棺を解説。", "closed": false, "lat": 33.237255, "lng": 130.51712}, {"id": 162, "area": "筑後エリア", "city": "久留米市", "name": "久留米市世界つつじセンター", "addr": "福岡県久留米市山本町耳納1875-1", "url": "https://www.sekai-tsutsuji.center/", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "世界15カ国・地域から収集した約1,600品種・21,000本のツツジを保存展示。2025年3月に九州初の日本植物園協会「ナショナルコレクション」認定。", "closed": false, "lat": 33.316418, "lng": 130.613342}, {"id": 163, "area": "筑後エリア", "city": "柳川市", "name": "やながわ有明海水族館", "addr": "福岡県柳川市稲荷町29", "url": "https://kamesukeiyuu.wixsite.com/yanasui", "status": "類似", "statutory": false, "genre": "動植物・水族館", "note": "ムツゴロウ・ワラスボ・シオマネキ・トビハゼなど有明海の干潟生物や筑後川流域の淡水魚に特化したユニークな地域水族館。", "closed": false, "lat": 33.15963, "lng": 130.395187}, {"id": 164, "area": "京築エリア", "city": "京都郡みやこ町", "name": "みやこ町歴史民俗博物館", "addr": "福岡県京都郡みやこ町豊津1122-13", "url": "https://www.miyako-museum.jp/", "status": "登録（県）", "statutory": true, "genre": "歴史・考古", "note": "京都郡全域の考古・歴史・民俗資料を網羅する登録博物館。豊前国府・国分寺関連資料や藩政・教育資料が充実。", "closed": false, "lat": 33.669834, "lng": 130.970551}, {"id": 165, "area": "京築エリア", "city": "行橋市", "name": "行橋市歴史資料館", "addr": "福岡県行橋市中央1-9-3", "url": "https://www.city.yukuhashi.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "コスメイト行橋2階。御所ヶ谷神籠石や竹並遺跡の出土品など、縄文〜中世の考古資料と民俗資料を展示。", "closed": false, "lat": 33.728271, "lng": 130.981491}, {"id": 166, "area": "京築エリア", "city": "行橋市", "name": "行橋市増田美術館", "addr": "福岡県行橋市行事5-4-38", "url": "https://www.city.yukuhashi.fukuoka.jp/", "status": "類似", "statutory": false, "genre": "美術・工芸", "note": "増田家収集品を基礎とする美術館。日本画（横山大観・富岡鉄斎等）、山水画、洋画、中国陶磁器等を公開。", "closed": false, "lat": 33.734734, "lng": 130.974655}, {"id": 167, "area": "京築エリア", "city": "京都郡苅田町", "name": "苅田町歴史資料館", "addr": "福岡県京都郡苅田町富久町1-19-1", "url": "https://www.town.kanda.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "石塚山古墳（九州最古級の前方後円墳）や御所山古墳の出土品を中心に、古代周防灘の海上交通史を詳説。", "closed": false, "lat": 33.775642, "lng": 130.980484}, {"id": 168, "area": "京築エリア", "city": "豊前市", "name": "求菩提資料館", "addr": "福岡県豊前市鳥井畑247", "url": "http://kubote-historical-museum.com/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "霊山・求菩提山の修験道文化を専門に伝える資料館。国宝「銅板法華経（複製含む）」や仏像・山伏法具を展示。", "closed": false, "lat": 33.548992, "lng": 131.021255}, {"id": 169, "area": "京築エリア", "city": "豊前市", "name": "豊前市埋蔵文化財センター", "addr": "福岡県豊前市八屋1776-2", "url": "https://www.city.buzen.lg.jp/sisetu/bunka/maizoubunkazaisenta.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "豊前市立図書館等と同じ敷地内。市内発掘調査で出土した土器・石器・瓦などの埋蔵文化財を整理・展示。", "closed": false, "lat": 33.615139, "lng": 131.127457}, {"id": 170, "area": "京築エリア", "city": "築上郡築上町", "name": "築上町歴史民俗資料館", "addr": "福岡県築上郡築上町椎田1646", "url": "https://www.town.chikujo.fukuoka.jp/soshiki/14/390.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "延塚記念館内3階。旧椎田町・築城町の遺跡出土品や古文書、農具・生活道具など郷土の歴史民俗資料を公開。", "closed": false, "lat": 33.648914, "lng": 131.057144}, {"id": 171, "area": "京築エリア", "city": "築上郡築上町", "name": "船迫窯跡公園・体験学習館", "addr": "福岡県築上郡築上町船迫1342-22", "url": "https://www.town.chikujo.fukuoka.jp/soshiki/14/360.html", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "奈良・平安時代の国史跡「船迫窯跡群」隣接。出土須恵器の展示に加え、窯跡見学や古代土器づくり体験が可能。", "closed": false, "lat": 33.658104, "lng": 130.997421}, {"id": 172, "area": "京築エリア", "city": "築上郡築上町", "name": "旧藏内邸", "addr": "福岡県築上郡築上町上深野396", "url": "https://www.chikujo-rekishi.jp/guide-1/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "筑豊炭鉱経営で栄えた藏内家の本家住宅（国指定名勝）。広大な日本庭園、茶室、金唐革紙の豪壮和風建築を公開。", "closed": false, "lat": 33.635712, "lng": 130.990799}, {"id": 173, "area": "京築エリア", "city": "築上郡上毛町", "name": "上毛町歴史民俗資料館", "addr": "福岡県築上郡上毛町安雲840", "url": "https://www.town.koge.lg.jp/", "status": "類似", "statutory": false, "genre": "歴史・考古", "note": "出土考古資料、松尾山修験道の板笈（県有形民俗文化財）、宇島鉄道関連資料、農具・民具を無料公開。", "closed": false, "lat": 33.574509, "lng": 131.147186}];
+const AREA_ORDER = ["福岡エリア", "北九州エリア", "筑豊エリア", "筑後エリア", "京築エリア"];
+const AREA_COLORS = {"福岡エリア": "#c94e2a", "北九州エリア": "#2b6cb0", "筑豊エリア": "#8f3f71", "筑後エリア": "#2e7d32", "京築エリア": "#b57c00"};
+const GENRE_ORDER = ["総合", "歴史・考古", "美術・工芸", "科学・自然", "動植物・水族館", "産業・企業", "文学・音楽・スポーツ"];
+const CITIES_BY_AREA = {"福岡エリア": ["福岡市早良区", "福岡市中央区", "福岡市博多区", "福岡市東区", "福岡市西区", "太宰府市", "春日市", "大野城市", "筑紫野市", "那珂川市", "糸島市", "宗像市", "古賀市", "福津市", "糟屋郡宇美町", "糟屋郡篠栗町", "糟屋郡志免町", "糟屋郡須恵町", "糟屋郡新宮町", "糟屋郡粕屋町", "糟屋郡久山町", "福岡市南区"], "北九州エリア": ["北九州市八幡東区", "北九州市戸畑区", "北九州市小倉北区", "北九州市門司区", "北九州市八幡西区", "北九州市若松区", "北九州市小倉南区", "中間市", "遠賀郡芦屋町", "遠賀郡水巻町", "遠賀郡岡垣町", "遠賀郡遠賀町"], "筑豊エリア": ["田川市", "直方市", "飯塚市", "嘉麻市", "宮若市", "鞍手郡鞍手町", "鞍手郡小竹町", "嘉穂郡桂川町", "田川郡香春町", "田川郡添田町", "田川郡糸田町", "田川郡大任町", "田川郡福智町"], "筑後エリア": ["久留米市", "大牟田市", "柳川市", "八女市", "筑後市", "大川市", "小郡市", "うきは市", "朝倉市", "みやま市", "朝倉郡筑前町", "朝倉郡東峰村", "三井郡大刀洗町", "八女郡広川町"], "京築エリア": ["京都郡みやこ町", "行橋市", "京都郡苅田町", "豊前市", "築上郡築上町", "築上郡上毛町"]};
+
+const STORAGE_CUSTOM = "fukuoka_museums_custom_v1";
+const STORAGE_VISITED = "fukuoka_museums_visited_v1";
+
+let state = {
+  genre: "ALL",
+  area: "ALL",
+  city: "ALL",
+  q: "",
+  hideClosed: false,
+  onlyStatutory: false,
+  onlyUnvisited: false,
+  view: "both"
+};
+
+let map = null;
+let markerLayer = null;
+let userLocMarker = null;
+let markerById = {};
+const hasLeaflet = typeof L !== "undefined";
+
+if (hasLeaflet) {
+  map = L.map("map", { scrollWheelZoom: true }).setView([33.55, 130.58], 9);
+  const gsiPale = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>',
+    maxZoom: 18
+  });
+  const gsiStd = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
+    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>',
+    maxZoom: 18
+  });
+  gsiPale.addTo(map);
+  L.control.layers({ "淡色地図（見やすい）": gsiPale, "標準地図": gsiStd }).addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
+} else {
+  document.getElementById("map").innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#5f6973;padding:20px;text-align:center;">地図を読み込むにはインターネット接続が必要です。</div>';
+}
+
+function loadCustom() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_CUSTOM) || "[]"); } catch { return []; }
+}
+function saveCustom(list) {
+  localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(list));
+}
+function loadVisited() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_VISITED) || "[]").map(String)); } catch { return new Set(); }
+}
+function saveVisited(set) {
+  localStorage.setItem(STORAGE_VISITED, JSON.stringify([...set]));
+}
+function getAllItems() {
+  return [...loadCustom(), ...BASE_DATA];
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.style.display = "none", 2600);
+}
+
+function mapQuery(item) {
+  const cleanName = item.name.replace(/（.*?）/g, "").trim();
+  const hasRealAddr = item.addr && !item.addr.startsWith("（");
+  return hasRealAddr ? `${cleanName} ${item.addr}` : `${cleanName} ${item.city || ""} 福岡県`;
+}
+function mapUrl(item) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(item))}`;
+}
+function routeUrl(item) {
+  const dest = (item.lat != null && item.lng != null) ? `${item.lat},${item.lng}` : mapQuery(item);
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
+
+function matchesFilters(item, visitedSet, ignoreGenre = false, ignoreArea = false) {
+  if (state.hideClosed && item.closed) return false;
+  if (state.onlyStatutory && !item.statutory) return false;
+  if (state.onlyUnvisited && visitedSet.has(String(item.id))) return false;
+  if (!ignoreGenre && state.genre !== "ALL" && item.genre !== state.genre) return false;
+  if (!ignoreArea && state.area !== "ALL" && item.area !== state.area) return false;
+  if (!ignoreArea && state.city !== "ALL" && item.city !== state.city) return false;
+  if (state.q) {
+    const hay = `${item.name} ${item.area} ${item.city} ${item.addr} ${item.status} ${item.genre} ${item.note}`.toLowerCase();
+    const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.every(t => hay.includes(t))) return false;
+  }
+  return true;
+}
+
+function safeUrl(url) {
+  const s = String(url || "").trim();
+  return (s.startsWith("https://") || s.startsWith("http://")) ? s : "";
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function refreshCitySelect() {
+  const sel = document.getElementById("citySelect");
+  const prev = state.city;
+  let list = [];
+  if (state.area === "ALL") {
+    AREA_ORDER.forEach(a => { list = list.concat(CITIES_BY_AREA[a] || []); });
+  } else {
+    list = CITIES_BY_AREA[state.area] || [];
+  }
+  sel.innerHTML = '<option value="ALL">すべての市区町村</option>';
+  list.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  if (list.includes(prev)) {
+    sel.value = prev;
+  } else {
+    sel.value = "ALL";
+    state.city = "ALL";
+  }
+}
+
+function updateMapMarkers(filtered) {
+  if (!hasLeaflet || !map) {
+    document.getElementById("pinCount").textContent = "0";
+    return;
+  }
+  markerLayer.clearLayers();
+  markerById = {};
+  const pts = [];
+
+  filtered.forEach(item => {
+    if (item.lat == null || item.lng == null) return;
+    const baseColor = AREA_COLORS[item.area] || "#1f5f8b";
+    const fillColor = item.closed ? "#999999" : baseColor;
+    const borderColor = item.closed ? "#555555" : (item.statutory ? "#1b2b3a" : "#ffffff");
+    const marker = L.circleMarker([item.lat, item.lng], {
+      radius: item.statutory ? 9 : 7,
+      fillColor,
+      color: borderColor,
+      weight: item.statutory ? 2.8 : 1.8,
+      opacity: 1,
+      fillOpacity: 0.9
+    });
+    const hp = safeUrl(item.url);
+    const popTitle = hp
+      ? `<a class="pop-title-link" href="${escapeHtml(hp)}" target="_blank" rel="noopener">${escapeHtml(item.name)} <span class="ext-icon" aria-hidden="true">↗</span></a>`
+      : escapeHtml(item.name);
+    const popHtml = `
+      <div class="pop-title">${popTitle}</div>
+      <div class="pop-meta">${escapeHtml(item.area)}・${escapeHtml(item.city)} ／ ${escapeHtml(item.status)} ／ ${escapeHtml(item.genre)}${item.closed ? "【休館・休業中】" : ""}</div>
+      <div>${escapeHtml(item.addr)}</div>
+      ${item.note ? `<div style="margin-top:4px;color:#3f4852;font-size:0.75rem;">${escapeHtml(item.note)}</div>` : ""}
+      <div class="pop-links">
+        ${hp ? `<a class="pop-link" style="color:#164667;" href="${escapeHtml(hp)}" target="_blank" rel="noopener">公式HP ↗</a>` : ""}
+        <a class="pop-link" href="${mapUrl(item)}" target="_blank" rel="noopener">Googleマップで開く →</a>
+        <a class="pop-link" style="color:#1e6b3a;" href="${routeUrl(item)}" target="_blank" rel="noopener">ルート案内 →</a>
+      </div>
+    `;
+    marker.bindPopup(popHtml);
+    marker.addTo(markerLayer);
+    markerById[String(item.id)] = marker;
+    pts.push([item.lat, item.lng]);
+  });
+
+  document.getElementById("pinCount").textContent = pts.length;
+
+  if (pts.length === 1) {
+    map.setView(pts[0], 15, { animate: true });
+  } else if (pts.length > 1) {
+    map.fitBounds(pts, { padding: [28, 28], maxZoom: 14 });
+  }
+}
+
+window.focusOnMap = function(id) {
+  const marker = markerById[String(id)];
+  if (!marker || !map) {
+    showToast("この施設は地図ピンがありません");
+    return;
+  }
+  if (state.view === "list") setView("both");
+  document.getElementById("mapPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => {
+    map.invalidateSize();
+    map.setView(marker.getLatLng(), 15, { animate: true });
+    marker.openPopup();
+  }, 260);
+};
+
+window.toggleVisited = function(id) {
+  const set = loadVisited();
+  const key = String(id);
+  if (set.has(key)) {
+    set.delete(key);
+    showToast("訪問済みを解除しました");
+  } else {
+    set.add(key);
+    showToast("訪問済みに記録しました！");
+  }
+  saveVisited(set);
+  render();
+};
+
+window.deleteCustom = function(id) {
+  const next = loadCustom().filter(it => String(it.id) !== String(id));
+  saveCustom(next);
+  const v = loadVisited();
+  if (v.delete(String(id))) saveVisited(v);
+  showToast("仮メモを削除しました");
+  render();
+};
+
+function setView(v) {
+  state.view = v;
+  document.body.className = "view-" + v;
+  document.querySelectorAll(".view-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === v);
+  });
+  if (hasLeaflet && map && v !== "list") {
+    setTimeout(() => map.invalidateSize(), 120);
+  }
+}
+
+function render() {
+  const all = getAllItems();
+  const custom = loadCustom();
+  const visitedSet = loadVisited();
+  const visitedCount = all.filter(it => visitedSet.has(String(it.id))).length;
+  document.getElementById("visitProgress").textContent = `訪問済 ${visitedCount}/${all.length}`;
+  document.getElementById("btnCopyCustom").style.display = custom.length > 0 ? "inline-block" : "none";
+
+  // Genre chips
+  const gBase = all.filter(it => matchesFilters(it, visitedSet, true, false));
+  const gWrap = document.getElementById("genreChips");
+  gWrap.innerHTML = "";
+  const allGBtn = document.createElement("button");
+  allGBtn.className = "chip" + (state.genre === "ALL" ? " active" : "");
+  allGBtn.innerHTML = `すべて <span class="cnt">${gBase.length}</span>`;
+  allGBtn.onclick = () => { state.genre = "ALL"; render(); };
+  gWrap.appendChild(allGBtn);
+
+  GENRE_ORDER.forEach(g => {
+    const count = gBase.filter(it => it.genre === g).length;
+    const btn = document.createElement("button");
+    btn.className = "chip" + (state.genre === g ? " active" : "");
+    btn.innerHTML = `${escapeHtml(g)} <span class="cnt">${count}</span>`;
+    btn.onclick = () => { state.genre = (state.genre === g ? "ALL" : g); render(); };
+    gWrap.appendChild(btn);
+  });
+
+  // Area chips
+  const aBase = all.filter(it => matchesFilters(it, visitedSet, false, true));
+  const aWrap = document.getElementById("areaChips");
+  aWrap.innerHTML = "";
+  const allABtn = document.createElement("button");
+  allABtn.className = "chip area" + (state.area === "ALL" ? " active" : "");
+  if (state.area === "ALL") allABtn.style.background = "#1b2b3a";
+  allABtn.innerHTML = `すべて <span class="cnt">${aBase.length}</span>`;
+  allABtn.onclick = () => { state.area = "ALL"; state.city = "ALL"; refreshCitySelect(); render(); };
+  aWrap.appendChild(allABtn);
+
+  AREA_ORDER.forEach(a => {
+    const count = aBase.filter(it => it.area === a).length;
+    const color = AREA_COLORS[a] || "#1f5f8b";
+    const btn = document.createElement("button");
+    const isActive = state.area === a;
+    btn.className = "chip area" + (isActive ? " active" : "");
+    if (isActive) btn.style.background = color;
+    btn.innerHTML = `<span class="dot" style="background:${color};"></span>${escapeHtml(a)} <span class="cnt">${count}</span>`;
+    btn.onclick = () => {
+      state.area = (isActive ? "ALL" : a);
+      state.city = "ALL";
+      refreshCitySelect();
+      render();
+    };
+    aWrap.appendChild(btn);
+  });
+
+  const filtered = all.filter(it => matchesFilters(it, visitedSet));
+  document.getElementById("resultCount").textContent = filtered.length;
+
+  const activeParts = [];
+  if (state.genre !== "ALL") activeParts.push(`ジャンル：${state.genre}`);
+  if (state.area !== "ALL") activeParts.push(`エリア：${state.area}`);
+  if (state.city !== "ALL") activeParts.push(`市区町村：${state.city}`);
+  if (state.onlyStatutory) activeParts.push("法定施設のみ");
+  if (state.onlyUnvisited) activeParts.push("未訪問のみ");
+  if (state.q) activeParts.push(`検索：「${state.q}」`);
+  document.getElementById("activeFilterText").textContent = activeParts.join(" ／ ");
+
+  updateMapMarkers(filtered);
+
+  const grid = document.getElementById("cardGrid");
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty">条件に一致する施設がありません。「条件クリア」を押すか別の条件を試してください。</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(item => {
+    const areaColor = AREA_COLORS[item.area] || "#1f5f8b";
+    const hasPin = item.lat != null && item.lng != null;
+    const isVisited = visitedSet.has(String(item.id));
+    const hp = safeUrl(item.url);
+    const titleHtml = hp
+      ? `<a class="title-link" href="${escapeHtml(hp)}" target="_blank" rel="noopener">${escapeHtml(item.name)} <span class="ext-icon" aria-hidden="true">↗</span></a>`
+      : escapeHtml(item.name);
+    return `
+      <article class="card ${item.closed ? "is-closed" : ""} ${isVisited ? "is-visited" : ""}">
+        <h2 class="card-title">${titleHtml}</h2>
+        <div class="badges">
+          <span class="badge badge-area" style="background:${areaColor};">${escapeHtml(item.area)}</span>
+          <span class="badge badge-city">${escapeHtml(item.city)}</span>
+          <span class="badge badge-genre">${escapeHtml(item.genre)}</span>
+          ${item.statutory ? `<span class="badge badge-stat">${escapeHtml(item.status)}</span>` : ""}
+          ${item.closed ? '<span class="badge badge-closed">休館・休業中</span>' : ""}
+          ${isVisited ? '<span class="badge badge-visited">訪問済</span>' : ""}
+          ${item.custom ? '<span class="badge badge-custom">仮メモ追加</span>' : ""}
+        </div>
+        <div class="card-addr">${escapeHtml(item.addr)}</div>
+        ${item.note ? `<div class="card-note">${escapeHtml(item.note)}</div>` : ""}
+        <div class="card-actions">
+          ${hp ? `<a class="btn-hp" href="${escapeHtml(hp)}" target="_blank" rel="noopener">公式HP ↗</a>` : ""}
+          ${hasPin ? `<button class="btn-focus" onclick="focusOnMap('${item.id}')">この地図で見る</button>` : ""}
+          <a class="btn-map" href="${mapUrl(item)}" target="_blank" rel="noopener">Googleマップ</a>
+          <a class="btn-route" href="${routeUrl(item)}" target="_blank" rel="noopener">ルート</a>
+          <button class="btn-visit ${isVisited ? "visited" : ""}" onclick="toggleVisited('${item.id}')">${isVisited ? "✓ 行った" : "行った！"}</button>
+          ${item.custom ? `<button class="btn-del" onclick="deleteCustom('${item.id}')">削除</button>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+// Event listeners
+document.querySelectorAll(".view-tab").forEach(btn => {
+  btn.addEventListener("click", () => setView(btn.dataset.view));
+});
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.q = e.target.value.trim();
+  render();
+});
+document.getElementById("citySelect").addEventListener("change", e => {
+  state.city = e.target.value;
+  render();
+});
+document.getElementById("hideClosed").addEventListener("change", e => {
+  state.hideClosed = e.target.checked;
+  render();
+});
+document.getElementById("onlyStatutory").addEventListener("change", e => {
+  state.onlyStatutory = e.target.checked;
+  render();
+});
+document.getElementById("onlyUnvisited").addEventListener("change", e => {
+  state.onlyUnvisited = e.target.checked;
+  render();
+});
+document.getElementById("btnReset").addEventListener("click", () => {
+  state = { ...state, genre: "ALL", area: "ALL", city: "ALL", q: "", hideClosed: false, onlyStatutory: false, onlyUnvisited: false };
+  document.getElementById("searchInput").value = "";
+  document.getElementById("hideClosed").checked = false;
+  document.getElementById("onlyStatutory").checked = false;
+  document.getElementById("onlyUnvisited").checked = false;
+  refreshCitySelect();
+  render();
+});
+
+// Geolocation
+document.getElementById("btnLocate").addEventListener("click", () => {
+  if (!navigator.geolocation || !hasLeaflet || !map) {
+    showToast("現在地機能を利用できません");
+    return;
+  }
+  showToast("現在地を取得しています…");
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      if (userLocMarker) map.removeLayer(userLocMarker);
+      userLocMarker = L.circleMarker(ll, {
+        radius: 9,
+        fillColor: "#0d6efd",
+        color: "#ffffff",
+        weight: 3,
+        fillOpacity: 0.95
+      }).bindPopup("現在地").addTo(map);
+      map.setView(ll, 13, { animate: true });
+      userLocMarker.openPopup();
+      showToast("現在地周辺を表示しました");
+    },
+    () => showToast("位置情報の利用が許可されませんでした"),
+    { enableHighAccuracy: false, timeout: 10000 }
+  );
+});
+
+// Modal
+const backdrop = document.getElementById("modalBackdrop");
+const mGenre = document.getElementById("mGenre");
+const mArea = document.getElementById("mArea");
+GENRE_ORDER.forEach(g => {
+  const opt = document.createElement("option");
+  opt.value = g; opt.textContent = g;
+  mGenre.appendChild(opt);
+});
+AREA_ORDER.forEach(a => {
+  const opt = document.createElement("option");
+  opt.value = a; opt.textContent = a;
+  mArea.appendChild(opt);
+});
+
+document.getElementById("btnOpenModal").addEventListener("click", () => {
+  backdrop.classList.add("open");
+  document.getElementById("mName").focus();
+});
+document.getElementById("btnCloseModal").addEventListener("click", () => backdrop.classList.remove("open"));
+backdrop.addEventListener("click", e => {
+  if (e.target === backdrop) backdrop.classList.remove("open");
+});
+
+document.getElementById("btnSaveCustom").addEventListener("click", () => {
+  const name = document.getElementById("mName").value.trim();
+  if (!name) {
+    alert("施設名を入力してください");
+    return;
+  }
+  const genre = mGenre.value;
+  const area = mArea.value;
+  const city = document.getElementById("mCity").value.trim() || "（未入力）";
+  const url = safeUrl(document.getElementById("mUrl").value);
+  const note = document.getElementById("mNote").value.trim();
+  const list = loadCustom();
+  list.unshift({
+    id: "c_" + Date.now(),
+    area,
+    city,
+    name,
+    addr: "（未調査・仮メモ）",
+    url,
+    status: "仮メモ",
+    statutory: false,
+    genre,
+    note: note || "仮メモから追加",
+    closed: false,
+    lat: null,
+    lng: null,
+    custom: true
+  });
+  saveCustom(list);
+  document.getElementById("mName").value = "";
+  document.getElementById("mCity").value = "";
+  document.getElementById("mUrl").value = "";
+  document.getElementById("mNote").value = "";
+  backdrop.classList.remove("open");
+  showToast(`「${name}」を仮メモに追加しました`);
+  render();
+});
+
+document.getElementById("btnCopyCustom").addEventListener("click", () => {
+  const custom = loadCustom();
+  const txt = custom.map(c => `・${c.name}（${c.area}・${c.city} / ${c.genre}）${c.url ? " " + c.url : ""}${c.note && c.note !== "仮メモから追加" ? " " + c.note : ""}`).join("\n");
+  navigator.clipboard.writeText(txt).then(() => {
+    showToast("追加分をコピーしました！チャットに貼ってください");
+  }).catch(() => {
+    prompt("以下をコピーしてください：", txt);
+  });
+});
+
+refreshCitySelect();
+render();
+</script>
+</body>
+</html>
