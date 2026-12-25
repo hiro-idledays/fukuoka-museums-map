@@ -700,6 +700,46 @@
     font-size: 0.95rem;
   }
 
+  .btn-back-map {
+    display: none;
+  }
+  body.view-list .btn-back-map,
+  body.view-map .btn-back-map {
+    display: none !important;
+  }
+  @media (max-width: 979px) {
+    .btn-back-map {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      position: fixed;
+      right: 14px;
+      bottom: 58px;
+      z-index: 44;
+      background: #1b2b3a;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .btn-back-map.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .btn-back-map:active {
+      transform: scale(0.96);
+    }
+  }
+
   @media (max-width: 640px) {
     body { padding-bottom: 58px; }
     .notice-banner { font-size: 0.74rem; padding: 7px 10px; }
@@ -829,6 +869,8 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<button class="btn-back-map" id="btnBackMap" type="button" aria-label="地図へ戻る">▲ 地図へ</button>
 
 <div class="notice-banner" role="note">
   <span class="notice-icon" aria-hidden="true">⚠️</span>
@@ -1389,6 +1431,7 @@ function setView(v) {
   if (hasMapLibre && map && v !== "list") {
     setTimeout(() => map.resize(), 120);
   }
+  updateBackMapBtn();
 }
 
 function render() {
@@ -1656,9 +1699,28 @@ document.getElementById("btnCopyCustom").addEventListener("click", () => {
   });
 });
 
+// Floating "Back to map" button (mobile / tablet)
+const btnBackMap = document.getElementById("btnBackMap");
+function updateBackMapBtn() {
+  if (!btnBackMap) return;
+  if (window.innerWidth >= 980 || state.view !== "both") {
+    btnBackMap.classList.remove("visible");
+    return;
+  }
+  const mapPanel = document.getElementById("mapPanel");
+  const rect = mapPanel.getBoundingClientRect();
+  btnBackMap.classList.toggle("visible", rect.bottom < 40);
+}
+window.addEventListener("scroll", updateBackMapBtn, { passive: true });
+window.addEventListener("resize", updateBackMapBtn);
+btnBackMap.addEventListener("click", () => {
+  document.getElementById("mapPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 migrateVisited();
 refreshCitySelect();
 render();
+updateBackMapBtn();
 </script>
 </body>
 </html>
