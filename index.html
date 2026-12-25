@@ -63,7 +63,7 @@
     box-shadow: 0 2px 12px rgba(0,0,0,0.16);
   }
   .header-inner {
-    max-width: 1360px;
+    max-width: 100%;
     margin: 0 auto;
     display: flex;
     flex-wrap: wrap;
@@ -120,9 +120,9 @@
   .btn-ghost:hover { background: rgba(255,255,255,0.22); }
 
   main {
-    max-width: 1360px;
+    max-width: 100%;
     margin: 0 auto;
-    padding: 14px 16px 36px;
+    padding: 14px 20px 36px;
   }
 
   .panel {
@@ -495,9 +495,8 @@
       margin-bottom: 0;
     }
     body.view-both #map {
-      height: calc(100vh - 210px);
-      min-height: 480px;
-      max-height: 700px;
+      height: calc(100vh - 180px);
+      min-height: 460px;
     }
     body.view-both .grid {
       grid-template-columns: 1fr;
@@ -662,7 +661,7 @@
   }
   .toast {
     position: fixed;
-    bottom: 58px;
+    bottom: 66px;
     left: 50%;
     transform: translateX(-50%);
     background: #1b2b3a;
@@ -714,7 +713,7 @@
       gap: 4px;
       position: fixed;
       right: 14px;
-      bottom: 58px;
+      bottom: 66px;
       z-index: 44;
       background: #1b2b3a;
       color: #fff;
@@ -742,6 +741,7 @@
 
   @media (max-width: 640px) {
     body { padding-bottom: 58px; }
+    main { padding: 12px 12px 32px; }
     .notice-banner { font-size: 0.74rem; padding: 7px 10px; }
     header { position: static; }
     #map { height: 340px; }
@@ -817,14 +817,13 @@
         <div class="style-switch" role="group" aria-label="地図のスタイル">
           <button class="style-btn active" data-style="bright">淡色</button>
           <button class="style-btn" data-style="positron">シンプル</button>
-          <button class="style-btn" data-style="gsi">地理院</button>
         </div>
         <button class="btn-loc" id="btnLocate">現在地周辺を見る</button>
       </div>
       <div id="map"></div>
       <div class="map-footer">
         <span>※ 太枠ピンは国立・登録・指定施設、グレーは休館・休業中。カードやピンをクリックすると連動します。</span>
-        <span>地図：OpenFreeMap / OpenStreetMap / 国土地理院</span>
+        <span>地図：OpenFreeMap / OpenStreetMap</span>
       </div>
     </section>
 
@@ -890,20 +889,7 @@ const STORAGE_VISITED = "fukuoka_museums_visited_v1";
 
 const MAP_STYLES = {
   bright: "https://tiles.openfreemap.org/styles/bright",
-  positron: "https://tiles.openfreemap.org/styles/positron",
-  gsi: {
-    version: 8,
-    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-    sources: {
-      gsi_pale: {
-        type: "raster",
-        tiles: ["https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"],
-        tileSize: 256,
-        attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>'
-      }
-    },
-    layers: [{ id: "gsi-pale-layer", type: "raster", source: "gsi_pale" }]
-  }
+  positron: "https://tiles.openfreemap.org/styles/positron"
 };
 
 let state = {
@@ -919,7 +905,7 @@ let state = {
 };
 
 let map = null;
-let mapStyleReady = false;
+let mapReady = false;
 let hasFittedOnce = false;
 let activePopup = null;
 let userLocMarker = null;
@@ -962,7 +948,7 @@ function localizeMapLabels(mapInstance) {
 }
 
 function applySelectedFeatureState(nextItemId) {
-  if (!map || !mapStyleReady || !map.getSource("museums")) {
+  if (!map || !mapReady || !map.getSource("museums")) {
     selectedItemId = nextItemId;
     return;
   }
@@ -1010,15 +996,18 @@ function buildPopupHtml(item) {
 function openItemPopup(item) {
   if (!map || !hasMapLibre || item.lat == null || item.lng == null) return;
   if (activePopup) {
-    activePopup.remove();
+    const prev = activePopup;
     activePopup = null;
+    prev.remove();
   }
-  activePopup = new maplibregl.Popup({ offset: 14, closeOnClick: false })
+  const popup = new maplibregl.Popup({ offset: 14, closeOnClick: false })
     .setLngLat([item.lng, item.lat])
     .setHTML(buildPopupHtml(item))
     .addTo(map);
-  activePopup.on("close", () => {
-    if (selectedItemId === String(item.id)) {
+  activePopup = popup;
+  popup.on("close", () => {
+    if (activePopup === popup && selectedItemId === String(item.id)) {
+      activePopup = null;
       applySelectedFeatureState(null);
       highlightCardDom(null, false);
     }
@@ -1054,7 +1043,7 @@ function selectMuseum(itemId, options = {}) {
 }
 
 function fitPoints(pts, instant = false) {
-  if (!map || !mapStyleReady || !pts || pts.length === 0) return;
+  if (!map || !mapReady || !pts || pts.length === 0) return;
   if (pts.length === 1) {
     map.flyTo({ center: pts[0], zoom: 15, duration: instant ? 0 : 350 });
     return;
@@ -1076,7 +1065,7 @@ function renderUserLocMarker() {
 }
 
 function ensureMuseumLayers() {
-  if (!map || !mapStyleReady) return;
+  if (!map || !mapReady) return;
   const geojson = pendingGeoJson || { type: "FeatureCollection", features: [] };
   if (map.getSource("museums")) {
     map.getSource("museums").setData(geojson);
@@ -1091,10 +1080,10 @@ function ensureMuseumLayers() {
       source: "museums",
       paint: {
         "circle-radius": [
-          "case",
-          ["boolean", ["feature-state", "selected"], false], 11,
-          ["get", "statutory"], 8.5,
-          6.8
+          "interpolate", ["linear"], ["zoom"],
+          10, ["case", ["boolean", ["feature-state", "selected"], false], 10.5, ["get", "statutory"], 6.2, 4.8],
+          13, ["case", ["boolean", ["feature-state", "selected"], false], 10.5, ["get", "statutory"], 7.8, 6.4],
+          16, ["case", ["boolean", ["feature-state", "selected"], false], 10.5, ["get", "statutory"], 9.5, 8.0]
         ],
         "circle-color": [
           "case",
@@ -1120,10 +1109,11 @@ function ensureMuseumLayers() {
       id: "museums-labels",
       type: "symbol",
       source: "museums",
+      minzoom: 11,
       layout: {
         "text-field": ["get", "shortName"],
         "text-font": ["Noto Sans Bold"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 10.5, 11, 11.5, 14, 13],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 14, 13],
         "text-anchor": "top",
         "text-offset": [0, 0.72],
         "text-max-width": 9,
@@ -1153,6 +1143,18 @@ function ensureMuseumLayers() {
   }
 }
 
+function onStyleReady() {
+  if (!map) return;
+  mapReady = true;
+  localizeMapLabels(map);
+  ensureMuseumLayers();
+  renderUserLocMarker();
+  if (selectedItemId != null && itemById[String(selectedItemId)]) {
+    applySelectedFeatureState(selectedItemId);
+    openItemPopup(itemById[String(selectedItemId)]);
+  }
+}
+
 if (hasMapLibre) {
   try {
     map = new maplibregl.Map({
@@ -1164,17 +1166,17 @@ if (hasMapLibre) {
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
-    map.on("style.load", () => {
-      mapStyleReady = true;
-      if (state.mapStyle !== "gsi") {
-        localizeMapLabels(map);
+    map.on("style.load", onStyleReady);
+    map.on("load", onStyleReady);
+    map.on("idle", () => {
+      if (mapReady && pendingGeoJson && !map.getSource("museums")) {
+        ensureMuseumLayers();
+        renderUserLocMarker();
       }
-      ensureMuseumLayers();
-      renderUserLocMarker();
     });
 
     map.on("mousemove", e => {
-      if (!mapStyleReady) return;
+      if (!mapReady) return;
       const layers = ["museums-circles", "museums-labels"].filter(id => map.getLayer(id));
       if (!layers.length) return;
       const feats = map.queryRenderedFeatures(e.point, { layers });
@@ -1182,7 +1184,7 @@ if (hasMapLibre) {
     });
 
     map.on("click", e => {
-      if (!mapStyleReady) return;
+      if (!mapReady) return;
       const layers = ["museums-circles", "museums-labels"].filter(id => map.getLayer(id));
       if (!layers.length) return;
       const feats = map.queryRenderedFeatures(e.point, { layers });
@@ -1197,7 +1199,7 @@ if (hasMapLibre) {
     });
 
     map.on("error", () => {
-      if (!mapStyleReady) {
+      if (!mapReady) {
         showMapFallback("地図データの読み込みに失敗しました。通信状況をご確認ください。");
       }
     });
@@ -1321,7 +1323,7 @@ function refreshCitySelect() {
   }
 }
 
-function updateMapMarkers(filtered, visitedSet) {
+function updateMapMarkers(filtered, visitedSet, shouldFit = true) {
   itemById = {};
   featureIdByItemId = {};
   const features = [];
@@ -1369,15 +1371,15 @@ function updateMapMarkers(filtered, visitedSet) {
 
   if (!hasMapLibre || !map) return;
 
-  if (mapStyleReady && map.getSource("museums")) {
+  if (mapReady && map.getSource("museums")) {
     selectedFeatureId = null;
     map.getSource("museums").setData(pendingGeoJson);
     applySelectedFeatureState(selectedItemId);
-    if (pts.length > 0) {
+    if (shouldFit && pts.length > 0) {
       fitPoints(pts, !hasFittedOnce);
       hasFittedOnce = true;
     }
-  } else {
+  } else if (shouldFit) {
     pendingFitPts = pts.length > 0 ? pts : null;
   }
 }
@@ -1410,7 +1412,7 @@ window.toggleVisited = function(vKey) {
     showToast("訪問済みに記録しました！");
   }
   saveVisited(set);
-  render();
+  render({ fit: false });
 };
 
 window.deleteCustom = function(id) {
@@ -1419,7 +1421,7 @@ window.deleteCustom = function(id) {
   const v = loadVisited();
   if (v.delete(String(id))) saveVisited(v);
   showToast("仮メモを削除しました");
-  render();
+  render({ fit: false });
 };
 
 function setView(v) {
@@ -1434,7 +1436,8 @@ function setView(v) {
   updateBackMapBtn();
 }
 
-function render() {
+function render(options = {}) {
+  const shouldFit = options.fit !== false;
   const all = getAllItems();
   const custom = loadCustom();
   const visitedSet = loadVisited();
@@ -1501,7 +1504,7 @@ function render() {
   if (state.q) activeParts.push(`検索：「${state.q}」`);
   document.getElementById("activeFilterText").textContent = activeParts.join(" ／ ");
 
-  updateMapMarkers(filtered, visitedSet);
+  updateMapMarkers(filtered, visitedSet, shouldFit);
 
   const grid = document.getElementById("cardGrid");
   if (filtered.length === 0) {
@@ -1571,9 +1574,9 @@ document.querySelectorAll(".style-btn").forEach(btn => {
     state.mapStyle = nextStyle;
     document.querySelectorAll(".style-btn").forEach(b => b.classList.toggle("active", b.dataset.style === nextStyle));
     if (hasMapLibre && map) {
-      mapStyleReady = false;
+      mapReady = false;
       pendingFitPts = null;
-      map.setStyle(MAP_STYLES[nextStyle]);
+      map.setStyle(MAP_STYLES[nextStyle], { diff: false });
     }
   });
 });
@@ -1686,7 +1689,7 @@ document.getElementById("btnSaveCustom").addEventListener("click", () => {
   document.getElementById("mNote").value = "";
   backdrop.classList.remove("open");
   showToast(`「${name}」を仮メモに追加しました`);
-  render();
+  render({ fit: false });
 });
 
 document.getElementById("btnCopyCustom").addEventListener("click", () => {
@@ -1712,7 +1715,12 @@ function updateBackMapBtn() {
   btnBackMap.classList.toggle("visible", rect.bottom < 40);
 }
 window.addEventListener("scroll", updateBackMapBtn, { passive: true });
-window.addEventListener("resize", updateBackMapBtn);
+window.addEventListener("resize", () => {
+  updateBackMapBtn();
+  if (hasMapLibre && map && state.view !== "list") {
+    map.resize();
+  }
+});
 btnBackMap.addEventListener("click", () => {
   document.getElementById("mapPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 });
